@@ -45,6 +45,8 @@ Dikerjakan satu orang (Firja). Requirement lengkap ada di `PRD.md`.
 
 **Selesai jika:** halaman contoh tampil benar di tiga mode, di layar ponsel, dan bisa dinavigasi dengan keyboard.
 
+Catatan review Fase 0: hilangkan peringatan build `fontaine` (`optimizedFallbacks: false`); `window.libs` baru ada setelah script modul dimuat.
+
 ## Fase 2: Login dasar, RBAC, master data
 - [ ] Migrasi dan seeder: users, roles, menus, hak akses; Super Admin awal
 - [ ] Login dan logout (Fortify), user nonaktif ditolak (FR-AUTH-1)
@@ -55,6 +57,8 @@ Dikerjakan satu orang (Firja). Requirement lengkap ada di `PRD.md`.
 - [ ] Profil: nama, password, mode tampilan tersimpan per user (FR-MD-5)
 
 **Selesai jika:** test membuktikan akses tanpa hak ditolak (URL dan aksi Livewire), eskalasi hak ditolak, dan Super Admin terakhir tidak bisa dihapus.
+
+Catatan review Fase 0: `POST /login` sudah aktif; buat route bernama `login` (sekarang tamu mendapat error 500 di `user/confirmed-password-status`); `home` Fortify masih `/home`; `email` berbentuk array membuat `FortifyServiceProvider` error 500; tabel `passkeys` tidak dipakai; isi `validation.attributes` untuk tiap form; seeder menulis setting lewat `Setting::put()`.
 
 ## Fase 3: Log aktivitas
 - [ ] Tabel `activity_logs` dan trait model sebelum/sesudah (FR-LOG-1, 2)
@@ -83,6 +87,8 @@ Dikerjakan satu orang (Firja). Requirement lengkap ada di `PRD.md`.
 - [ ] Riwayat login dan halaman sesi (FR-SES)
 
 **Selesai jika:** akun terkunci setelah batas dan terbuka setelah waktunya; login dengan Google Authenticator di ponsel berhasil; halaman sesi menampilkan browser, OS, IP, sesi aktif, dan gagal login.
+
+Catatan review Fase 0: route captcha bawaan belum dibatasi (throttle) dan `/captcha/disable` kemungkinan error 500; validasi pakai rule captcha berbasis sesi; saklar dari pengaturan aplikasi, bukan `captcha.disable`; model `User` perlu `TwoFactorAuthenticatable`.
 
 ## Fase 6: Notifikasi email dan maintenance
 - [ ] Saklar email global dan per modul, kelas dasar notifikasi (FR-MAIL)
@@ -114,3 +120,10 @@ Dikerjakan satu orang (Firja). Requirement lengkap ada di `PRD.md`.
 - [ ] README: instalasi, memulai proyek baru, menambah modul, restore, kunci enkripsi
 
 **Selesai jika:** orang lain bisa memasang template dari README dan menambah satu modul contoh tanpa bertanya.
+
+Catatan review Fase 0:
+- Test: `--parallel` ditolak pengaman database; test bahasa belum membandingkan placeholder.
+- Teks: rapikan terjemahan validasi; komentar zona waktu di `config/app.php` masih menyebut UTC.
+- Settings: satu query cache per `get`; ada celah kecil cache basi saat tulis bersamaan; key harus huruf kecil.
+- README: pesan `WHERE /?` di Windows tidak berbahaya; `composer dev` menjalankan 5 proses di Linux.
+- `composer.json` masih memakai nama dan lisensi bawaan skeleton.
