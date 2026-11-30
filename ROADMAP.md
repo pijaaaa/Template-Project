@@ -1,0 +1,116 @@
+# Roadmap: Template Dasar Laravel 13
+
+Dikerjakan satu orang (Firja). Requirement lengkap ada di `PRD.md`.
+
+## Cara membaca
+- Kerjakan berurutan; setiap fase memakai hasil fase sebelumnya.
+- Fase selesai jika semua tugas tercentang, test lolos, dan kriteria "Selesai jika" sudah dicoba di browser.
+- Rencana detail (file, langkah, test) dibuat per fase sesaat sebelum dikerjakan.
+- Ukuran: **S** kecil, **M** sedang, **L** besar. Belum ada estimasi tanggal karena deadline belum ditentukan.
+
+## Ringkasan fase
+
+| Fase | Isi | Brief | Ukuran |
+|---|---|---|---|
+| 0 | Fondasi | 5, 9 | S |
+| 1 | Design system, layout, dark mode | 2, 3 | M |
+| 2 | Login dasar, RBAC, master data, urutan menu | 1, 16, 19 | L |
+| 3 | Log aktivitas | 7 | M |
+| 4 | Enkripsi file, identitas sistem, tema | 3, 12, 17 | M |
+| 5 | Keamanan login dan sesi | 8, 11, 15, 18, 20 | L |
+| 6 | Notifikasi email dan maintenance | 4, 13 | M |
+| 7 | Backup dan editor `.env` | 6, 14 | L |
+| 8 | Go-live checklist | 10 | M |
+| 9 | Pengerasan dan dokumentasi | semua | M |
+
+---
+
+## Fase 0: Fondasi
+- [x] Buat proyek Laravel 13, Livewire 4, Tailwind 4, Vite
+- [x] Hubungkan MySQL 8.4; driver sesi, queue, cache ke `database`
+- [x] Pasang Fortify, captcha, device-detector, Chart.js, Excel, DomPDF, SweetAlert2, Tom Select, Flatpickr
+- [x] Pasang Pest; locale Indonesia
+- [x] Tabel dan helper `settings` (ter-cache)
+- [x] `.gitignore` untuk `.env`, kunci, backup, snapshot
+- [x] Script setup dan script dev (server, Vite, queue, scheduler)
+
+**Selesai jika:** dari database kosong, satu perintah setup menghasilkan aplikasi yang jalan, test lolos, dan tiap library bisa dimuat.
+
+## Fase 1: Design system, layout, dark mode
+- [ ] Token warna dan CSS variable (FR-DS-1)
+- [ ] Komponen Blade; halaman tanpa warna mentah (FR-DS-2, 3)
+- [ ] Layout tamu dan layout aplikasi (sidebar, topbar, responsif)
+- [ ] Mode terang/gelap/ikut sistem tanpa kedipan (FR-THEME-3, disimpan di browser dulu)
+- [ ] Halaman contoh komponen (FR-DS-4)
+
+**Selesai jika:** halaman contoh tampil benar di tiga mode, di layar ponsel, dan bisa dinavigasi dengan keyboard.
+
+## Fase 2: Login dasar, RBAC, master data
+- [ ] Migrasi dan seeder: users, roles, menus, hak akses; Super Admin awal
+- [ ] Login dan logout (Fortify), user nonaktif ditolak (FR-AUTH-1)
+- [ ] Layanan hak akses, Gate, middleware, override per user (FR-RBAC)
+- [ ] Sidebar dinamis dari tabel menu
+- [ ] CRUD user, role, menu; matriks hak akses (FR-MD-1..3)
+- [ ] Drag and drop urutan menu (FR-MD-4)
+- [ ] Profil: nama, password, mode tampilan tersimpan per user (FR-MD-5)
+
+**Selesai jika:** test membuktikan akses tanpa hak ditolak (URL dan aksi Livewire), eskalasi hak ditolak, dan Super Admin terakhir tidak bisa dihapus.
+
+## Fase 3: Log aktivitas
+- [ ] Tabel `activity_logs` dan trait model sebelum/sesudah (FR-LOG-1, 2)
+- [ ] Middleware pencatat halaman yang dibuka (FR-LOG-3)
+- [ ] Pencatatan login, logout, dan perubahan hak akses (FR-LOG-4)
+- [ ] Penyamaran field rahasia (FR-LOG-5)
+- [ ] Halaman log dengan filter dan perbandingan (FR-LOG-6)
+
+**Selesai jika:** ubah satu user, log menampilkan pelaku, IP, nilai lama dan baru; password tidak muncul di mana pun. Modul pada fase berikutnya wajib memakai pencatatan ini.
+
+## Fase 4: Enkripsi file, identitas sistem, tema
+- [ ] Command pembuat kunci (FR-ENC-5)
+- [ ] `FileVault`: simpan, baca, hapus; metadata terenkripsi (FR-ENC-1..4)
+- [ ] Komponen upload dan pembersihan file sementara (FR-ENC-6)
+- [ ] Pengaturan nama sistem dan logo (FR-ID)
+- [ ] Pengaturan palet dan warna kustom (FR-THEME-1, 2)
+
+**Selesai jika:** file di disk dan kolom di database tidak terbaca langsung, hasil dekripsi sama persis dengan aslinya, dan ganti warna langsung mengubah seluruh tampilan.
+
+## Fase 5: Keamanan login dan sesi
+- [ ] Halaman pengaturan keamanan
+- [ ] Captcha dengan saklar (FR-AUTH-2)
+- [ ] Batas gagal login dan lama kunci dinamis (FR-AUTH-3, 4)
+- [ ] Lupa password, diuji lewat Mailpit (FR-AUTH-5)
+- [ ] 2FA, kode cadangan, wajib per role, reset oleh Super Admin (FR-AUTH-6..8)
+- [ ] Riwayat login dan halaman sesi (FR-SES)
+
+**Selesai jika:** akun terkunci setelah batas dan terbuka setelah waktunya; login dengan Google Authenticator di ponsel berhasil; halaman sesi menampilkan browser, OS, IP, sesi aktif, dan gagal login.
+
+## Fase 6: Notifikasi email dan maintenance
+- [ ] Saklar email global dan per modul, kelas dasar notifikasi (FR-MAIL)
+- [ ] Notifikasi bawaan Akun dan Keamanan
+- [ ] Mode maintenance dan halamannya (FR-MNT)
+
+**Selesai jika:** email tidak terkirim saat salah satu saklar mati (reset password tetap terkirim); saat maintenance, hanya Super Admin yang bisa masuk.
+
+## Fase 7: Backup dan editor `.env`
+- [ ] Command backup, jadwal, retensi, halaman backup (FR-BKP)
+- [ ] Notifikasi Backup
+- [ ] Panduan restore di README, dicoba ke database kosong
+- [ ] Editor `.env`: daftar putih, penyamaran, uji koneksi (FR-ENV-1..4)
+- [ ] Snapshot, rollback otomatis dan manual, script darurat (FR-ENV-5..8)
+
+**Selesai jika:** hasil backup berhasil dipulihkan; password database yang salah ditolak; `.env` yang sengaja dirusak bisa dipulihkan lewat script darurat.
+
+## Fase 8: Go-live checklist
+- [ ] Heartbeat scheduler dan queue worker
+- [ ] Pemeriksaan otomatis staging/production (FR-LIVE-1..3)
+- [ ] Item manual dengan pencatatan (FR-LIVE-4)
+
+**Selesai jika:** di lingkungan lokal, item yang memang belum siap tampil gagal dengan petunjuk perbaikan.
+
+## Fase 9: Pengerasan dan dokumentasi
+- [ ] Tinjauan keamanan: otorisasi tiap aksi, unggahan, editor `.env`, log
+- [ ] Uji semua 20 poin brief satu per satu
+- [ ] Cek responsif, aksesibilitas, dan mode gelap di semua halaman
+- [ ] README: instalasi, memulai proyek baru, menambah modul, restore, kunci enkripsi
+
+**Selesai jika:** orang lain bisa memasang template dari README dan menambah satu modul contoh tanpa bertanya.
