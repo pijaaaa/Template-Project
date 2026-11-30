@@ -37,11 +37,11 @@ Dikerjakan satu orang (Firja). Requirement lengkap ada di `PRD.md`.
 **Selesai jika:** dari database kosong, satu perintah setup menghasilkan aplikasi yang jalan, test lolos, dan tiap library bisa dimuat.
 
 ## Fase 1: Design system, layout, dark mode
-- [ ] Token warna dan CSS variable (FR-DS-1)
-- [ ] Komponen Blade; halaman tanpa warna mentah (FR-DS-2, 3)
-- [ ] Layout tamu dan layout aplikasi (sidebar, topbar, responsif)
-- [ ] Mode terang/gelap/ikut sistem tanpa kedipan (FR-THEME-3, disimpan di browser dulu)
-- [ ] Halaman contoh komponen (FR-DS-4)
+- [x] Token warna dan CSS variable (FR-DS-1)
+- [x] Komponen Blade; halaman tanpa warna mentah (FR-DS-2, 3)
+- [x] Layout tamu dan layout aplikasi (sidebar, topbar, responsif)
+- [x] Mode terang/gelap/ikut sistem tanpa kedipan (FR-THEME-3, disimpan di browser dulu)
+- [x] Halaman contoh komponen (FR-DS-4)
 
 **Selesai jika:** halaman contoh tampil benar di tiga mode, di layar ponsel, dan bisa dinavigasi dengan keyboard.
 
@@ -59,6 +59,8 @@ Catatan review Fase 0: hilangkan peringatan build `fontaine` (`optimizedFallback
 **Selesai jika:** test membuktikan akses tanpa hak ditolak (URL dan aksi Livewire), eskalasi hak ditolak, dan Super Admin terakhir tidak bisa dihapus.
 
 Catatan review Fase 0: `POST /login` sudah aktif; buat route bernama `login` (sekarang tamu mendapat error 500 di `user/confirmed-password-status`); `home` Fortify masih `/home`; `email` berbentuk array membuat `FortifyServiceProvider` error 500; tabel `passkeys` tidak dipakai; isi `validation.attributes` untuk tiap form; seeder menulis setting lewat `Setting::put()`.
+
+Catatan review Fase 1: pakai `validationAttributes()` agar pesan validasi tidak menampilkan `form.email`; pengalih tema belum sinkron antar instance dan antar tab (rapikan saat mode disimpan per user); menu dari database perlu `title` pada label yang terpotong; toast error hilang otomatis dan belum punya tombol tutup; konfirmasi di dalam modal: fokus, urutan modal bertumpuk, dan scroll latar belum ditangani; `simplePaginate()` belum punya tampilan.
 
 ## Fase 3: Log aktivitas
 - [ ] Tabel `activity_logs` dan trait model sebelum/sesudah (FR-LOG-1, 2)

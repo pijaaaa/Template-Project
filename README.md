@@ -50,6 +50,66 @@ Menjalankan empat proses sekaligus, lalu buka http://localhost:8000.
 
 Tekan `Ctrl+C` untuk menghentikan semuanya.
 
+## Design system
+
+Contoh semua komponen ada di `/komponen` (contoh halaman tamu di `/komponen/tamu`). Keduanya hanya tersedia saat `APP_ENV` bernilai `local` atau `testing`.
+
+Halaman biasa memakai `<x-layouts::app title="...">` (halaman tanpa login: `<x-layouts::guest>`); komponen Livewire full-page otomatis memakai layout aplikasi. Kontrol form mengambil `name`, `id`, dan pesan error dari `wire:model` atau `name`. Saat memakai `wire:model`, jangan isi `name`: `name` yang berbeda membuat pesan error tidak tampil.
+
+Daftar berhalaman memakai `paginate()` di komponen Livewire (trait `WithPagination`); `simplePaginate()` dan `links()` di luar Livewire belum mengikuti tema.
+
+| Komponen | Contoh |
+|---|---|
+| `x-ui.button` | `<x-ui.button variant="secondary" size="sm">Batal</x-ui.button>` (variant: `primary`, `secondary`, `danger`, `ghost`; `href` menjadikannya tautan) |
+| `x-ui.field` | `<x-ui.field id="warna" label="Warna"><input type="color" id="warna"></x-ui.field>` |
+| `x-ui.input` | `<x-ui.input wire:model="form.name" label="Nama" hint="Sesuai KTP" required />` |
+| `x-ui.select` | `<x-ui.select wire:model="form.role" label="Peran" placeholder="Pilih peran" :options="['admin' => 'Admin']" />` |
+| `x-ui.textarea` | `<x-ui.textarea wire:model="form.note" label="Catatan" />` |
+| `x-ui.checkbox` | `<x-ui.checkbox wire:model="form.channels" value="email" label="Email" />` (dalam grup, `value` wajib) |
+| `x-ui.toggle` | `<x-ui.toggle wire:model="form.active" label="Aktif" />` |
+| `x-ui.file` | `<x-ui.file wire:model="lampiran" label="Lampiran" />` (komponen Livewire perlu `WithFileUploads`) |
+| `x-ui.card` | `<x-ui.card title="Ringkasan">...</x-ui.card>` (slot opsional `actions`) |
+| `x-ui.table` | `<x-ui.table label="Pengguna"><x-slot:head><th scope="col">Nama</th></x-slot:head> <tr><td>Budi</td></tr> </x-ui.table>` (`label` adalah nama area gulir untuk pembaca layar; bawaan "Tabel data") |
+| `x-ui.badge` | `<x-ui.badge variant="success">Aktif</x-ui.badge>` (variant: `neutral`, `primary`, `success`, `warning`, `danger`) |
+| `x-ui.alert` | `<x-ui.alert variant="warning" title="Perhatian">Periksa isian.</x-ui.alert>` (variant: `info`, `success`, `warning`, `danger`) |
+| `x-ui.page-header` | `<x-ui.page-header title="Pengguna" description="Daftar akun" />` (slot opsional `actions`) |
+| `x-ui.empty-state` | `<x-ui.empty-state title="Belum ada data" icon="inbox" />` (slot opsional `action`) |
+| `x-ui.nav-item` | `<x-ui.nav-item :href="route('dashboard')" icon="layout-dashboard" :active="true">Dashboard</x-ui.nav-item>` |
+| `x-ui.theme-switcher` | `<x-ui.theme-switcher />` (sudah ada di kedua layout; jangan dipasang dua kali karena tidak saling sinkron) |
+| `x-ui.modal` | `<x-ui.modal name="ubah" title="Ubah data">... <x-slot:footer><x-ui.button wire:click="save">Simpan</x-ui.button> </x-slot:footer> </x-ui.modal>` |
+
+Beri spasi atau baris baru sebelum tag penutup slot; teks yang menempel (`Isi</x-slot:actions>`) membuat Blade gagal menutup slot. Ikon memakai nama dari [Lucide](https://lucide.dev/icons).
+
+Jangan taruh `<table>` mentah di dalam `x-ui.card` karena kolomnya terjepit oleh pembungkusan teks kartu; pakai `x-ui.table`.
+
+### Modal, konfirmasi, dan toast
+
+Dari Blade (di dalam komponen Livewire atau elemen ber-`x-data`):
+
+```blade
+<x-ui.button x-on:click="$dispatch('open-modal', { name: 'ubah' })">Ubah</x-ui.button>
+
+<x-ui.button variant="danger" x-on:click="window.ui.confirm({ title: 'Hapus data?', text: 'Tindakan ini tidak bisa dibatalkan.', confirmText: 'Ya, hapus', danger: true }).then((ok) => ok && $wire.delete())">Hapus</x-ui.button>
+
+<x-ui.button x-on:click="window.ui.toast('Tersalin')">Salin</x-ui.button>
+```
+
+Dari PHP:
+
+```php
+$this->dispatch('close-modal', name: 'ubah');   // juga 'open-modal'
+$this->dispatch('toast', message: 'Tersimpan'); // type: success (bawaan), error, warning, info
+```
+
+Pesan selalu ditampilkan sebagai teks, bukan HTML. Hanya satu popup tampil sekaligus: toast baru menutup konfirmasi yang masih terbuka (hasilnya `false`). Pindah halaman dengan `wire:navigate` juga menutup popup, jadi toast sebelum `redirect(..., navigate: true)` tidak ikut ke halaman tujuan. `window.ui` baru tersedia setelah script modul dimuat, jadi jangan memanggilnya dari script inline saat halaman diurai. Konfirmasi di browser bukan pengaman: aksi di server tetap harus memeriksa hak akses.
+
+### Aturan warna
+
+- Nilai warna hanya ditulis di `resources/css/tokens.css` (terang di `:root`, gelap di `.dark`).
+- View memakai kelas token seperti `bg-surface`, `text-ink`, `text-muted`, `border-line`, `bg-button`. Palet bawaan Tailwind dimatikan.
+- Jangan memakai kode hex atau varian `dark:`; mode gelap mengikuti token.
+- Kontras token diuji di `tests/Unit/ContrastTest.php`; test juga menolak warna mentah di view.
+
 ## Test
 
 ```bash

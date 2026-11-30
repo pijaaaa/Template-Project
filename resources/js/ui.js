@@ -1,0 +1,87 @@
+// Teks tombol SweetAlert dirender sebagai HTML; judul dan isi dikirim lewat titleText dan text.
+const escapeHtml = (value) => {
+    const element = document.createElement('span');
+    element.textContent = value;
+
+    return element.innerHTML;
+};
+
+// Selama <dialog> modal terbuka, isi body di luarnya inert: popup harus berada di dalam dialog teratas.
+const target = () => [...document.querySelectorAll('dialog:modal')].pop() ?? document.body;
+
+// Disimpan agar popup bisa ditutup secara sinkron saat berpindah halaman.
+let Swal;
+const load = async () => (Swal = await window.libs.swal());
+
+window.ui = {
+    confirm: async ({ title, text, confirmText = 'Ya, lanjutkan', cancelText = 'Batal', danger = false }) => {
+        await load();
+
+        const { isConfirmed } = await Swal.fire({
+            titleText: title,
+            text,
+            icon: danger ? 'warning' : 'question',
+            showCancelButton: true,
+            confirmButtonText: escapeHtml(confirmText),
+            cancelButtonText: escapeHtml(cancelText),
+            focusCancel: danger,
+            customClass: danger ? { confirmButton: 'swal-danger' } : {},
+            target: target(),
+        });
+
+        // Popup yang digantikan popup lain selesai tanpa isConfirmed.
+        return isConfirmed === true;
+    },
+
+    // shortcut: hanya satu popup sekaligus, jadi toast baru membatalkan konfirmasi yang masih terbuka
+    // (hasilnya false). Pakai pustaka toast terpisah bila ada toast yang datang sendiri secara berkala.
+    toast: async (message, type = 'success') => {
+        await load();
+
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: type === 'danger' ? 'error' : type,
+            titleText: message,
+            showConfirmButton: false,
+            timer: 4000,
+            timerProgressBar: true,
+            target: target(),
+            didOpen: (popup) => {
+                popup.addEventListener('mouseenter', Swal.stopTimer);
+                popup.addEventListener('mouseleave', Swal.resumeTimer);
+            },
+        });
+    },
+};
+
+// Event tanpa pesan diabaikan: toast kosong akan menutup konfirmasi yang masih terbuka.
+window.addEventListener('toast', ({ detail }) => {
+    if (detail?.message) window.ui.toast(detail.message, detail.type);
+});
+
+// Popup di dalam dialog yang ditutup ikut tersembunyi: pindahkan ke body. `close` tidak bubbling.
+document.addEventListener(
+    'close',
+    (event) => {
+        const popup = event.target.querySelector?.('.swal2-container');
+        if (popup) document.body.append(popup);
+    },
+    true,
+);
+
+// wire:ignore.self hanya menjaga atribut <dialog>: tanpa ini render ulang Livewire menghapus popup di dalamnya.
+document.addEventListener('livewire:init', () => {
+    window.Livewire.hook('morph.removing', ({ el, skip }) => {
+        if (el.classList.contains('swal2-container')) skip();
+    });
+});
+
+// Livewire menyimpan HTML halaman setelah event ini. Popup yang ikut tersimpan kembali tanpa instance
+// (tombol mati, gulir terkunci), dan dialog terbuka kembali tanpa sifat modal.
+document.addEventListener('livewire:navigating', () => {
+    Swal?.close();
+    // Popup baru dihapus setelah animasi tutupnya selesai: selesaikan sekarang.
+    Swal?.getPopup()?.dispatchEvent(new Event('animationend'));
+    document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
+});

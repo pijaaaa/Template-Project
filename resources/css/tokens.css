@@ -1,0 +1,56 @@
+/* Satu-satunya tempat nilai warna. Kontrasnya diuji di tests/Unit/ContrastTest.php. */
+
+:root {
+    --ui-canvas: #F4F6F7;
+    --ui-surface: #FFFFFF;
+    --ui-surface-2: #EBEFF1;
+    --ui-ink: #14232B;
+    --ui-muted: #536570;
+    --ui-line: #D5DDE1;
+    --ui-line-strong: #7A8B94;
+    --ui-primary: #0F6E7A;
+    --ui-primary-fg: #FFFFFF;
+    --ui-secondary: #E1ECEE;
+    --ui-secondary-fg: #0B4A53;
+    --ui-sidebar: #0E2A33;
+    --ui-sidebar-fg: #C5D8DD;
+    --ui-accent: #E9A23B;
+    --ui-accent-fg: #2A1A02;
+    --ui-success: #1E7A46;
+    --ui-success-fg: #FFFFFF;
+    --ui-warning: #8A5A00;
+    --ui-warning-fg: #FFFFFF;
+    --ui-danger: #B3261E;
+    --ui-danger-fg: #FFFFFF;
+    --ui-focus: #0F6E7A;
+
+    --ui-button: var(--ui-primary);
+    --ui-button-fg: var(--ui-primary-fg);
+    --ui-radius-control: .5rem;
+    --ui-radius-card: .75rem;
+}
+
+.dark {
+    --ui-canvas: #0B161B;
+    --ui-surface: #122229;
+    --ui-surface-2: #1A2E37;
+    --ui-ink: #E6EEF0;
+    --ui-muted: #9DB1B9;
+    --ui-line: #27404A;
+    --ui-line-strong: #65808B;
+    --ui-primary: #4FC3D1;
+    --ui-primary-fg: #06252A;
+    --ui-secondary: #1F3A43;
+    --ui-secondary-fg: #CDEBEF;
+    --ui-sidebar: #081216;
+    --ui-sidebar-fg: #B7CDD3;
+    --ui-accent: #F0B35A;
+    --ui-accent-fg: #2A1A02;
+    --ui-success: #5FCB8B;
+    --ui-success-fg: #062414;
+    --ui-warning: #F0B35A;
+    --ui-warning-fg: #2A1A02;
+    --ui-danger: #FF8A80;
+    --ui-danger-fg: #3B0603;
+    --ui-focus: #4FC3D1;
+}

@@ -1,9 +1,146 @@
 @import 'tailwindcss';
+@import './tokens.css';
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+    /* Palet bawaan Tailwind dimatikan: hanya warna token yang tersedia. */
+    --color-*: initial;
+    --color-canvas: var(--ui-canvas);
+    --color-surface: var(--ui-surface);
+    --color-surface-2: var(--ui-surface-2);
+    --color-ink: var(--ui-ink);
+    --color-muted: var(--ui-muted);
+    --color-line: var(--ui-line);
+    --color-line-strong: var(--ui-line-strong);
+    --color-primary: var(--ui-primary);
+    --color-primary-fg: var(--ui-primary-fg);
+    --color-secondary: var(--ui-secondary);
+    --color-secondary-fg: var(--ui-secondary-fg);
+    --color-button: var(--ui-button);
+    --color-button-fg: var(--ui-button-fg);
+    --color-sidebar: var(--ui-sidebar);
+    --color-sidebar-fg: var(--ui-sidebar-fg);
+    --color-accent: var(--ui-accent);
+    --color-accent-fg: var(--ui-accent-fg);
+    --color-success: var(--ui-success);
+    --color-success-fg: var(--ui-success-fg);
+    --color-warning: var(--ui-warning);
+    --color-warning-fg: var(--ui-warning-fg);
+    --color-danger: var(--ui-danger);
+    --color-danger-fg: var(--ui-danger-fg);
+    --color-focus: var(--ui-focus);
+
+    --radius-control: var(--ui-radius-control);
+    --radius-card: var(--ui-radius-card);
+
+    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* SweetAlert2 menyuntikkan CSS-nya sendiri tanpa layer setelah file ini: `html:root` menang atas `:root`. */
+html:root {
+    --swal2-background: var(--ui-surface);
+    --swal2-color: var(--ui-ink);
+    --swal2-backdrop: color-mix(in srgb, var(--ui-sidebar) 70%, transparent);
+    --swal2-border: 1px solid var(--ui-line);
+    --swal2-border-radius: var(--ui-radius-card);
+    --swal2-toast-border: 1px solid var(--ui-line);
+    --swal2-timer-progress-bar-background: var(--ui-line-strong);
+    --swal2-actions-justify-content: flex-start;
+    --swal2-actions-width: 100%;
+    /* 1.2rem + margin tombol = sejajar dengan judul dan isi (1.5rem). */
+    --swal2-actions-padding: 0 1.2rem;
+    --swal2-title-padding: 1rem 1.5rem 0;
+    --swal2-html-container-padding: 0.5rem 1.5rem 0;
+    --swal2-confirm-button-background-color: var(--ui-button);
+    --swal2-confirm-button-color: var(--ui-button-fg);
+    --swal2-confirm-button-border-radius: var(--ui-radius-control);
+    --swal2-cancel-button-background-color: var(--ui-secondary);
+    --swal2-cancel-button-color: var(--ui-secondary-fg);
+    --swal2-cancel-button-border-radius: var(--ui-radius-control);
+}
+
+html:root .swal-danger {
+    --swal2-confirm-button-background-color: var(--ui-danger);
+    --swal2-confirm-button-color: var(--ui-danger-fg);
+}
+
+html:root .swal2-popup button:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+/* Kata panjang tanpa spasi tidak boleh keluar dari popup. */
+html:root .swal2-popup .swal2-title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Rata kiri seperti bagian aplikasi lain. */
+html:root .swal2-popup:not(.swal2-toast) :is(.swal2-title, .swal2-html-container) {
+    text-align: start;
+}
+
+html:root .swal2-popup:not(.swal2-toast) .swal2-title {
+    font-size: 1.125rem;
+}
+
+html:root .swal2-popup:not(.swal2-toast) .swal2-icon {
+    margin-inline: 1.5rem auto;
+}
+
+html:root .swal2-icon.swal2-success {
+    --swal-icon: var(--ui-success);
+}
+
+html:root .swal2-icon.swal2-error {
+    --swal-icon: var(--ui-danger);
+}
+
+html:root .swal2-icon.swal2-warning {
+    --swal-icon: var(--ui-warning);
+}
+
+html:root .swal2-icon:is(.swal2-info, .swal2-question) {
+    --swal-icon: var(--ui-primary);
+}
+
+html:root .swal2-icon:is(.swal2-success, .swal2-error, .swal2-warning, .swal2-info, .swal2-question) {
+    border-color: var(--swal-icon);
+    color: var(--swal-icon);
+}
+
+html:root .swal2-icon :is([class^='swal2-success-line'], [class^='swal2-x-mark-line']) {
+    background-color: var(--swal-icon);
+}
+
+html:root .swal2-icon .swal2-success-ring {
+    border-color: color-mix(in srgb, var(--swal-icon) 30%, transparent);
+}
+
+@layer base {
+    body {
+        @apply bg-canvas text-ink;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--ui-focus);
+        outline-offset: 2px;
+    }
+
+    /* Durasi nyaris nol, bukan "none", agar event transitionend/animationend tetap terpicu. */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+            transition-duration: 0.01ms !important;
+            transition-delay: 0s !important;
+            animation-duration: 0.01ms !important;
+            animation-delay: 0s !important;
+            animation-iteration-count: 1 !important;
+        }
+    }
 }
