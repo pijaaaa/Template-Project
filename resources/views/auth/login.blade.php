@@ -9,6 +9,10 @@
             <x-ui.alert variant="success" :title="session('status')" />
         @endif
 
+        @if (\App\Support\Maintenance::active())
+            <x-ui.alert variant="warning" :title="\App\Support\Maintenance::LOGIN_MESSAGE" />
+        @endif
+
         @if (request()->boolean('nonaktif'))
             <x-ui.alert variant="danger" title="Akun Anda nonaktif." />
         @endif

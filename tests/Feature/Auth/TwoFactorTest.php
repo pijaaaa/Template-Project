@@ -15,19 +15,6 @@ beforeEach(function () {
     keamanan(['max_attempts' => 3, 'lock_minutes' => 10]);
 });
 
-/** Pasang 2FA aktif langsung di database; hasilnya secret TOTP. */
-function aktifkan2fa(User $user): string
-{
-    $secret = app(Google2FA::class)->generateSecretKey();
-    $user->forceFill([
-        'two_factor_secret' => Fortify::currentEncrypter()->encrypt($secret),
-        'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode(['cadangan-satu', 'cadangan-dua'])),
-        'two_factor_confirmed_at' => now(),
-    ])->save();
-
-    return $secret;
-}
-
 function secretMilik(User $user): string
 {
     return Fortify::currentEncrypter()->decrypt($user->fresh()->two_factor_secret);

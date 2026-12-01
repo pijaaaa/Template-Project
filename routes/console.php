@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Setting;
 use App\Services\LoginLock;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -53,6 +54,11 @@ Artisan::command('files:clean-temp', function () {
 })->purpose('Hapus unggahan sementara yang lebih dari satu jam');
 
 Schedule::command('files:clean-temp')->hourly();
+
+Artisan::command('maintenance:off', function () {
+    Setting::put('maintenance', false);
+    $this->info('Mode maintenance dimatikan.');
+})->purpose('Matikan mode maintenance secara darurat');
 
 Artisan::command('auth:unlock {email} {--ip= : Buka juga blokir alamat IP ini}', function (LoginLock $lock) {
     $lock->clear($this->argument('email'), $this->option('ip'));

@@ -51,6 +51,8 @@ Route::middleware(['auth', 'auth.session', 'active', '2fa', LogPageView::class])
     Route::livewire('/sesi', Sessions\Index::class)->middleware('access:sessions,view')->name('sessions.index');
     Route::livewire('/pengaturan/tampilan', Settings\Appearance::class)->middleware('access:appearance,view')->name('settings.appearance');
     Route::livewire('/pengaturan/keamanan', Settings\Security::class)->middleware('access:security,view')->name('settings.security');
+    Route::livewire('/pengaturan/notifikasi', Settings\Notifications::class)->middleware('access:notifications,view')->name('settings.notifications');
+    Route::livewire('/pengaturan/maintenance', Settings\Maintenance::class)->middleware('access:maintenance,view')->name('settings.maintenance');
 });
 
 Route::get('/komponen/tamu', $contoh('pages.komponen-tamu'))->name('komponen.tamu');

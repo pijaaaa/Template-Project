@@ -6,6 +6,7 @@ use App\Models\LoginHistory;
 use App\Models\User;
 use App\Services\LoginLock;
 use App\Support\Activity;
+use App\Support\Maintenance;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,6 +35,11 @@ class CountTwoFactorAttempt
 
         if (! $user->is_active) {
             return $this->reject($request, $user, 'Akun Anda nonaktif.', 'akun nonaktif');
+        }
+
+        // Maintenance dinyalakan di antara dua langkah.
+        if (Maintenance::blocks($user)) {
+            return $this->reject($request, $user, Maintenance::LOGIN_MESSAGE, 'maintenance');
         }
 
         $minutes = app(LoginLock::class)->hit($user->email, (string) $request->ip());

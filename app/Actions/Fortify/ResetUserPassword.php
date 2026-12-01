@@ -3,6 +3,7 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Notifications\PasswordChanged;
 use App\Services\LoginLock;
 use App\Support\Activity;
 use Illuminate\Support\Facades\DB;
@@ -39,5 +40,7 @@ class ResetUserPassword implements ResetsUserPasswords
             app(LoginLock::class)->clear($user->email);
             Activity::record('password_reset', "Password direset: $user->email", module: 'auth', actor: $user);
         });
+
+        (new PasswordChanged)->sendTo($user);
     }
 }

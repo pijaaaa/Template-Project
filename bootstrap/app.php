@@ -1,8 +1,10 @@
 <?php
 
+use App\Http\Middleware\BlockDuringMaintenance;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RequireAccess;
 use App\Http\Middleware\RequireTwoFactor;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -16,6 +18,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['access' => RequireAccess::class, 'active' => EnsureUserIsActive::class, '2fa' => RequireTwoFactor::class]);
+        $middleware->web(append: [BlockDuringMaintenance::class]);
+        // Sebelum `auth`: tamu harus melihat halaman pemeliharaan, bukan dialihkan ke login.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: BlockDuringMaintenance::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

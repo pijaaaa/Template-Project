@@ -95,6 +95,38 @@ App\Models\User::firstWhere('email', 'nama@contoh.test')->forceFill(['two_factor
 
 **Sesi login** (Super Admin dan Admin) menampilkan sesi aktif beserta browser, sistem operasi, dan IP, jumlah gagal login, serta riwayat login yang disimpan permanen. Halaman ini membutuhkan `SESSION_DRIVER=database`.
 
+## Email notifikasi
+
+**Pengaturan > Notifikasi** (awalnya hanya Super Admin) punya saklar untuk seluruh sistem dan saklar per modul; email terkirim hanya bila keduanya menyala. Bawaannya semua menyala. Email reset password dan email uji tetap terkirim. Tombol **Kirim email uji** mengirim ke alamat Anda sendiri; rincian kegagalan SMTP ada di `storage/logs`.
+
+| Modul | Email |
+|---|---|
+| Akun | akun baru dibuat (tanpa password) |
+| Keamanan | akun terkunci, password diubah |
+
+Notifikasi lewat antrean, jadi queue worker harus hidup. Setelah mengubah nama sistem, jalankan `php artisan queue:restart` agar worker memakai nama baru. Jangan memakai `QUEUE_CONNECTION=sync` di server: email akan dikirim di dalam request yang memicunya.
+
+**Menambah notifikasi modul baru:**
+
+1. Daftarkan modulnya di `config/notifications.php`:
+
+   ```php
+   'laporan' => ['label' => 'Laporan', 'description' => 'Saat laporan siap.'],
+   ```
+
+2. Buat kelas yang mewarisi `App\Notifications\ModuleNotification` dengan `module()` (mengembalikan `'laporan'`) dan `toMail()`.
+3. Kirim dengan `(new LaporanSiap)->sendTo($user);`. Saklar, antrean terenkripsi, user nonaktif, dan kegagalan pengiriman sudah ditangani. Jangan memuat password atau token di isinya.
+
+## Mode maintenance
+
+**Pengaturan > Maintenance** (selalu hanya Super Admin). Saat aktif, semua halaman selain alur login membalas "Sistem sedang dalam pemeliharaan" (HTTP 503) untuk selain Super Admin, termasuk yang sudah login. Login user lain ditolak. Bila Super Admin tidak bisa masuk, matikan dari server:
+
+```bash
+php artisan maintenance:off
+```
+
+Ini berbeda dari `php artisan down` milik Laravel, yang menutup seluruh aplikasi termasuk login dan dipakai saat deploy. Route baru di grup `web` otomatis ikut tertutup.
+
 ## Log aktivitas
 
 Login, gagal login, logout, halaman yang dibuka, dan perubahan data tercatat di menu **Log aktivitas**. Log hanya bisa dibaca dan tidak dihapus otomatis.

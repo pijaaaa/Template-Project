@@ -6,6 +6,8 @@ use App\Livewire\Concerns\ManagesMenu;
 use App\Models\Menu;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\AccountCreated;
+use App\Notifications\PasswordChanged;
 use App\Services\Access;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -111,6 +113,12 @@ class Index extends Component
 
         if ($self && isset($data['password'])) {
             $user->keepCurrentSession();
+        }
+
+        if ($this->editingId === null) {
+            (new AccountCreated)->sendTo($user);
+        } elseif (isset($data['password'])) {
+            (new PasswordChanged)->sendTo($user);
         }
 
         $this->reset('form', 'editingId');

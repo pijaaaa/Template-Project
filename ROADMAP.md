@@ -96,14 +96,16 @@ Catatan review Fase 4: unduhan di atas 2 MB sempat menulis salinan polos ke fold
 
 **Selesai jika:** akun terkunci setelah batas dan terbuka setelah waktunya; login dengan Google Authenticator di ponsel berhasil; halaman sesi menampilkan browser, OS, IP, sesi aktif, dan gagal login.
 
+Catatan review Fase 6: penguncian lewat email beraksen tidak mengirim email "akun terkunci" ke pemilik asli; email yang sudah diantrekan tetap terkirim walau usernya dinonaktifkan sebelum worker memprosesnya; saat maintenance, cookie "ingat saya" user biasa tetap tercatat sebagai login berhasil walau halamannya 503; penguncian kedua dalam masa kunci yang sama tidak mengirim email lagi; dengan `QUEUE_CONNECTION=sync` waktu balasan login yang mengunci akun bisa berbeda; link menu Maintenance terlihat oleh non-Super Admin yang diberi haknya (halamannya 403); hak ubah Notifikasi bisa diberikan ke role lain, termasuk untuk mematikan email keamanan.
+
 Catatan review Fase 5: token reset ikut ter-flash ke session saat validasi gagal (tambahkan `token` ke `dontFlash`); riwayat login gagal dari event `Failed` mencocokkan user tanpa memeriksa aksen (pakai pencocokan persis yang sama dengan `authenticate()`); memendekkan lama kunci tidak memendekkan kunci yang sedang berjalan; halaman sesi hanya menampilkan sesi yang belum kedaluwarsa; array yang dikirim paksa ke properti teks Livewire masih bisa menjadi error 500; kode dari Google Authenticator di ponsel dan login dengan jawaban captcha yang benar di browser belum diuji manual.
 
 Catatan review Fase 0: route captcha bawaan belum dibatasi (throttle) dan `/captcha/disable` kemungkinan error 500; validasi pakai rule captcha berbasis sesi; saklar dari pengaturan aplikasi, bukan `captcha.disable`; model `User` perlu `TwoFactorAuthenticatable`.
 
 ## Fase 6: Notifikasi email dan maintenance
-- [ ] Saklar email global dan per modul, kelas dasar notifikasi (FR-MAIL)
-- [ ] Notifikasi bawaan Akun dan Keamanan
-- [ ] Mode maintenance dan halamannya (FR-MNT)
+- [x] Saklar email global dan per modul, kelas dasar notifikasi (FR-MAIL)
+- [x] Notifikasi bawaan Akun dan Keamanan
+- [x] Mode maintenance dan halamannya (FR-MNT)
 
 **Selesai jika:** email tidak terkirim saat salah satu saklar mati (reset password tetap terkirim); saat maintenance, hanya Super Admin yang bisa masuk.
 

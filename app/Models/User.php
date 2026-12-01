@@ -16,6 +16,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\TwoFactorAuthenticatable;
 
@@ -56,6 +57,14 @@ class User extends Authenticatable
         if ($this->is_active) {
             $this->notify(new ResetPasswordQueued($token));
         }
+    }
+
+    /** Cocok persis tanpa beda besar-kecil: collation MySQL menyamakan huruf beraksen. */
+    public static function findByEmail(string $email): ?self
+    {
+        $user = self::where('email', $email)->first();
+
+        return $user && Str::lower($user->email) === Str::lower($email) ? $user : null;
     }
 
     public function hasAccess(string $menu, string $action = 'view'): bool

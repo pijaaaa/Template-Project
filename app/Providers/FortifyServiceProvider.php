@@ -11,12 +11,12 @@ use App\Models\LoginHistory;
 use App\Models\User;
 use App\Services\LoginLock;
 use App\Support\Activity;
+use App\Support\Maintenance;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
 use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
@@ -84,11 +84,11 @@ class FortifyServiceProvider extends ServiceProvider
             $request->attributes->set('login.counted', true);
 
             if ($minutes > 0) {
-                $this->reject("Terlalu banyak percobaan gagal. Coba lagi dalam $minutes menit.", "Login ditolak, akun terkunci: $email", $email, $this->findUser($email));
+                $this->reject("Terlalu banyak percobaan gagal. Coba lagi dalam $minutes menit.", "Login ditolak, akun terkunci: $email", $email, User::findByEmail($email));
             }
         }
 
-        $user = $this->findUser($email);
+        $user = User::findByEmail($email);
 
         if (! $user || ! Hash::check($request->string('password')->toString(), $user->password)) {
             return null;
@@ -99,15 +99,13 @@ class FortifyServiceProvider extends ServiceProvider
             $this->reject('Akun Anda nonaktif.', "Login ditolak, akun nonaktif: $user->email", $email, $user);
         }
 
+        if (Maintenance::blocks($user)) {
+            // Passwordnya benar: tidak dihitung, agar tidak terkunci sesudah pemeliharaan selesai.
+            app(LoginLock::class)->refund($email, (string) $request->ip());
+            $this->reject(Maintenance::LOGIN_MESSAGE, "Login ditolak, maintenance: $user->email", $email, $user);
+        }
+
         return $user;
-    }
-
-    // Collation MySQL menyamakan huruf beraksen; yang diterima hanya email yang sama persis (tanpa beda besar-kecil).
-    private function findUser(string $email): ?User
-    {
-        $user = User::where('email', $email)->first();
-
-        return $user && Str::lower($user->email) === Str::lower($email) ? $user : null;
     }
 
     // Event Failed tidak terpancar bila callback melempar exception, jadi dicatat di sini.

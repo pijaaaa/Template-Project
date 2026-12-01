@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Notifications\PasswordChanged;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -40,6 +41,7 @@ class Profile extends Component
 
         auth()->user()->update(['password' => $data['password']]);
         auth()->user()->keepCurrentSession();
+        (new PasswordChanged)->sendTo(auth()->user());
 
         $this->reset('current_password', 'password', 'password_confirmation');
         $this->dispatch('toast', message: 'Password diganti.');

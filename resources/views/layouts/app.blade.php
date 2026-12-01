@@ -42,6 +42,10 @@
                 </header>
 
                 <main id="konten" tabindex="-1" class="min-w-0 flex-1 space-y-6 p-4 sm:p-6">
+                    @if (\App\Support\Maintenance::active())
+                        <x-ui.alert variant="warning" title="Mode maintenance aktif">Hanya Super Admin yang bisa memakai sistem.</x-ui.alert>
+                    @endif
+
                     {{ $slot }}
                 </main>
             </div>

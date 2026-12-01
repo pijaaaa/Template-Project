@@ -6,8 +6,11 @@ use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
+use Laravel\Fortify\Fortify;
 use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 pest()->extend(TestCase::class)
@@ -57,6 +60,30 @@ function captchaBerjawaban(string $jawaban = 'abcde'): void
     $hash = app('hash')->driver('bcrypt')->make($jawaban);
     Cache::put('captcha_'.md5($hash), true, 60);
     test()->withSession(['captcha' => ['sensitive' => false, 'key' => $hash, 'encrypt' => false]]);
+}
+
+/** Pasang 2FA aktif langsung di database; hasilnya secret TOTP. */
+function aktifkan2fa(User $user): string
+{
+    $secret = app(Google2FA::class)->generateSecretKey();
+    $user->forceFill([
+        'two_factor_secret' => Fortify::currentEncrypter()->encrypt($secret),
+        'two_factor_recovery_codes' => Fortify::currentEncrypter()->encrypt(json_encode(['cadangan-satu', 'cadangan-dua'])),
+        'two_factor_confirmed_at' => now(),
+    ])->save();
+
+    return $secret;
+}
+
+/** Pesan yang benar-benar sampai ke mailer (MAIL_MAILER=array). */
+function emailTerkirim(): int
+{
+    return Mail::mailer('array')->getSymfonyTransport()->messages()->count();
+}
+
+function saklarEmail(bool $global, array $modul = []): void
+{
+    Setting::put('mail', ['enabled' => $global, 'modules' => $modul]);
 }
 
 function snapshotLivewire(string $url): string

@@ -20,6 +20,8 @@ class MenuSeeder extends Seeder
         'settings' => [null, 'Pengaturan', 'settings', null, 3],
         'appearance' => ['settings', 'Tampilan', 'palette', 'settings.appearance', 0],
         'security' => ['settings', 'Keamanan', 'shield-check', 'settings.security', 1],
+        'notifications' => ['settings', 'Notifikasi', 'mail', 'settings.notifications', 2],
+        'maintenance' => ['settings', 'Maintenance', 'wrench', 'settings.maintenance', 3],
     ];
 
     /** Hak awal role contoh; Super Admin tidak butuh baris. */

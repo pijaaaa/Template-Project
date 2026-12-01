@@ -83,6 +83,14 @@ class LoginLock
         }, self::TRIES);
     }
 
+    /** Sisa menit kunci untuk email ini; blokir IP tidak dihitung. */
+    public function emailLockedMinutes(string $email): int
+    {
+        $row = DB::table('login_throttles')->where('key', $this->emailKey($email))->first();
+
+        return $row ? $this->minutesLocked($row) : 0;
+    }
+
     public function clear(string $email, ?string $ip = null): void
     {
         DB::table('login_throttles')
