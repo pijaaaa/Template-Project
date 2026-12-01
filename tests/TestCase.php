@@ -4,9 +4,23 @@ namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Test tidak boleh menyentuh kunci enkripsi atau file asli: kunci baru di folder sementara, disk palsu.
+        $key = storage_path('framework/testing/file-test.key');
+        File::ensureDirectoryExists(dirname($key));
+        File::put($key, base64_encode(random_bytes(32)));
+        config()->set('files.key_path', $key);
+        Storage::fake('local');
+    }
+
     // Cek sebelum RefreshDatabase menghapus apa pun: config yang ter-cache mengabaikan phpunit.xml.
     protected function setUpTraits()
     {

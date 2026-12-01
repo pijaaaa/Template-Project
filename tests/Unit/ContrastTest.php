@@ -1,5 +1,7 @@
 <?php
 
+use App\Support\Palette;
+
 // Rasio kontras WCAG 2.1 dihitung langsung dari tokens.css.
 
 function uiTokens(string $mode): array
@@ -13,7 +15,9 @@ function uiTokens(string $mode): array
         return array_combine($pairs[1], array_map('trim', $pairs[2]));
     };
 
-    return $mode === 'gelap' ? array_merge($block(':root'), $block('.dark')) : $block(':root');
+    $light = $block(":root,\n.light");
+
+    return $mode === 'gelap' ? array_merge($light, $block('.dark')) : $light;
 }
 
 function uiColor(array $tokens, string $name): string
@@ -21,27 +25,6 @@ function uiColor(array $tokens, string $name): string
     $value = $tokens[$name] ?? throw new RuntimeException("Token --ui-{$name} tidak ada.");
 
     return preg_match('/^var\(--ui-([\w-]+)\)$/', $value, $match) ? uiColor($tokens, $match[1]) : $value;
-}
-
-function contrastRatio(string $first, string $second): float
-{
-    $luminance = function (string $hex): float {
-        if (! preg_match('/^#[0-9a-f]{6}$/i', $hex)) {
-            throw new RuntimeException("Warna harus heksadesimal 6 digit: {$hex}");
-        }
-
-        [$r, $g, $b] = array_map(function (string $channel): float {
-            $value = hexdec($channel) / 255;
-
-            return $value <= 0.04045 ? $value / 12.92 : (($value + 0.055) / 1.055) ** 2.4;
-        }, str_split(substr($hex, 1), 2));
-
-        return 0.2126 * $r + 0.7152 * $g + 0.0722 * $b;
-    };
-
-    [$a, $b] = [$luminance($first), $luminance($second)];
-
-    return (max($a, $b) + 0.05) / (min($a, $b) + 0.05);
 }
 
 dataset('pasangan kontras', function () {
@@ -78,8 +61,8 @@ dataset('pasangan kontras', function () {
 });
 
 test('penghitung kontras sesuai rumus WCAG', function () {
-    expect(round(contrastRatio('#000000', '#FFFFFF'), 2))->toBe(21.0)
-        ->and(round(contrastRatio('#777777', '#FFFFFF'), 2))->toBe(4.48);
+    expect(round(Palette::contrast('#000000', '#FFFFFF'), 2))->toBe(21.0)
+        ->and(round(Palette::contrast('#777777', '#FFFFFF'), 2))->toBe(4.48);
 });
 
 test('mode gelap menimpa token terang', function () {
@@ -89,6 +72,6 @@ test('mode gelap menimpa token terang', function () {
 test('kontras token memenuhi batas', function (string $mode, string $foreground, string $background, float $minimum) {
     $tokens = uiTokens($mode);
 
-    expect(contrastRatio(uiColor($tokens, $foreground), uiColor($tokens, $background)))
+    expect(Palette::contrast(uiColor($tokens, $foreground), uiColor($tokens, $background)))
         ->toBeGreaterThanOrEqual($minimum);
 })->with('pasangan kontras');

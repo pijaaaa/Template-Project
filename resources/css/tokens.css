@@ -1,6 +1,8 @@
 /* Satu-satunya tempat nilai warna. Kontrasnya diuji di tests/Unit/ContrastTest.php. */
 
-:root {
+/* .light: agar pratinjau terang bisa tampil di dalam halaman gelap. */
+:root,
+.light {
     --ui-canvas: #F4F6F7;
     --ui-surface: #FFFFFF;
     --ui-surface-2: #EBEFF1;

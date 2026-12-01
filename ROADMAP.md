@@ -76,13 +76,15 @@ Catatan review Fase 2: dashboard `/` belum memakai `access:dashboard` (halamanny
 Catatan review Fase 3: gagal menulis log masih membuat request error (bungkus entri halaman dan login dengan `rescue`, simpan perubahan banyak langkah dalam transaksi); deskripsi halaman memakai path apa adanya dan aksi Livewire menyamarkan parameter route update, bukan route halaman (tangani sebelum ada URL bertoken di Fase 5); halaman log menghitung seluruh baris dan daftar modul tiap dibuka; editor `.env` (Fase 7) harus menyamarkan nilai berbentuk `user:pass@host`.
 
 ## Fase 4: Enkripsi file, identitas sistem, tema
-- [ ] Command pembuat kunci (FR-ENC-5)
-- [ ] `FileVault`: simpan, baca, hapus; metadata terenkripsi (FR-ENC-1..4)
-- [ ] Komponen upload dan pembersihan file sementara (FR-ENC-6)
-- [ ] Pengaturan nama sistem dan logo (FR-ID)
-- [ ] Pengaturan palet dan warna kustom (FR-THEME-1, 2)
+- [x] Command pembuat kunci (FR-ENC-5)
+- [x] `FileVault`: simpan, baca, hapus; metadata terenkripsi (FR-ENC-1..4)
+- [x] Komponen upload dan pembersihan file sementara (FR-ENC-6)
+- [x] Pengaturan nama sistem dan logo (FR-ID)
+- [x] Pengaturan palet dan warna kustom (FR-THEME-1, 2)
 
 **Selesai jika:** file di disk dan kolom di database tidak terbaca langsung, hasil dekripsi sama persis dengan aslinya, dan ganti warna langsung mengubah seluruh tampilan.
+
+Catatan review Fase 4: unduhan di atas 2 MB sempat menulis salinan polos ke folder sementara (bisa tertinggal bila proses dimatikan paksa); isi file belum diikat ke barisnya (hanya berisiko bagi yang bisa menulis disk atau database); kunci yang ada tetapi tidak bisa dibaca menghasilkan error 500; kunci dibaca ulang tiap dekripsi; dua penyimpanan logo bersamaan bisa meninggalkan file yatim; `queue:work` perlu di-restart agar nama pengirim email baru terpakai (Fase 6); backup (Fase 7) harus menjelaskan bahwa kunci tidak ikut.
 
 ## Fase 5: Keamanan login dan sesi
 - [ ] Halaman pengaturan keamanan

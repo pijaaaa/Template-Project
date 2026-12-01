@@ -105,6 +105,36 @@ Activity::record('download', 'Mengunduh rekap bulanan', $laporan, module: 'lapor
 - Email yang diketik saat login gagal dicatat apa adanya, termasuk bila yang terketik ternyata password.
 - Di belakang reverse proxy, atur `trustProxies` di `bootstrap/app.php`; tanpanya alamat IP yang tercatat adalah IP proxy.
 
+## File unggahan terenkripsi
+
+Semua unggahan disimpan lewat `App\Services\FileVault`; jangan memakai `store()` milik Laravel atau Livewire untuk menyimpan file.
+
+**Kunci.** `composer setup` membuat `storage/app/keys/file.key` bila belum ada (atau `php artisan files:key`; kunci yang ada tidak pernah ditimpa).
+
+- **Cadangkan kunci ini di tempat terpisah.** Jika hilang, file unggahan tidak bisa dibuka lagi, dan backup database saja tidak cukup.
+- Kunci tidak masuk git. Setiap lingkungan (lokal, staging, production) membuat kuncinya sendiri; saat memindahkan data antar lingkungan, kuncinya ikut dipindahkan secara manual.
+
+**Memakai dari modul.**
+
+```php
+// Livewire dengan trait WithFileUploads; validasi dulu jenis dan ukurannya.
+$file = app(FileVault::class)->store($this->lampiran, 'laporan'); // 'laporan' = kunci menu
+$laporan->update(['file_uuid' => $file->uuid]);
+
+route('files.show', $file);                  // unduhan; butuh hak lihat menu 'laporan'
+app(FileVault::class)->delete($file);
+```
+
+- Komponen dengan `WithFileUploads` harus menimpa `_startUpload()` dan memeriksa hak ubah/tambah di sana (contoh: `App\Livewire\Settings\Appearance`); tanpa itu pemegang hak lihat bisa mengunggah.
+- Kunci harus bisa dibaca user yang menjalankan PHP di server; buat kuncinya dengan user yang sama.
+- Route `files.show` memakai hak lihat menu pemilik file. Jika aksesnya tergantung data (misalnya hanya file sendiri), buat route sendiri yang memeriksa hak itu lalu memakai `FileVault::open()`, dan catat dengan `Activity::record('download', ...)`. Jangan menaruh nama asli file di log.
+- Nama asli, path, dan tipe file terenkripsi di database, jadi tidak bisa dicari lewat query. Simpan judul yang boleh dicari di tabel modulmu.
+- Unggahan sementara Livewire belum terenkripsi; yang tidak jadi disimpan dihapus oleh `files:clean-temp` tiap jam, jadi scheduler harus hidup.
+
+## Nama, logo, dan warna
+
+Diatur di **Pengaturan > Tampilan** (awalnya hanya Super Admin). Warna pilihan menjadi variabel `--ui-*`; yang kurang terbaca digeser terang-gelapnya, dan mode gelap diturunkan otomatis. Untuk menambah warna yang bisa diatur: token di `tokens.css`, lalu `KEYS`, `LABELS`, `PRESETS`, dan `tokens()` di `App\Support\Palette`.
+
 ## Design system
 
 Contoh semua komponen ada di `/komponen` (contoh halaman tamu di `/komponen/tamu`). Keduanya hanya tersedia saat `APP_ENV` bernilai `local` atau `testing`.

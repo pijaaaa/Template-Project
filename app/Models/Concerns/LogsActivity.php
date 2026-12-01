@@ -61,9 +61,14 @@ trait LogsActivity
         $values = [];
 
         foreach (array_diff($keys, $this->activityIgnored()) as $key) {
-            $value = $original ? $this->getOriginal($key) : $this->getAttribute($key);
-            // Yang disembunyikan atau dienkripsi model tidak boleh tersalin polos ke log.
-            $values[$key] = $value !== null && $this->isConcealedFromLog($key) ? Activity::MASK : $value;
+            // Yang disembunyikan atau dienkripsi model tidak boleh tersalin polos ke log, bahkan tidak dibaca:
+            // menghapus baris harus tetap bisa walau kunci dekripsinya hilang.
+            if ($this->isConcealedFromLog($key)) {
+                $raw = $original ? $this->getRawOriginal($key) : ($this->getAttributes()[$key] ?? null);
+                $values[$key] = $raw === null ? null : Activity::MASK;
+            } else {
+                $values[$key] = $original ? $this->getOriginal($key) : $this->getAttribute($key);
+            }
         }
 
         return $values;

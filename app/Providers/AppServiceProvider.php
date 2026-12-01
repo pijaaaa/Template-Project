@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RequireAccess;
 use App\Models\User;
 use App\Services\Access;
+use App\Support\Brand;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -34,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::define('access', fn (User $user, string $menu, string $action = 'view') => $user->hasAccess($menu, $action));
         Livewire::addPersistentMiddleware([RequireAccess::class, EnsureUserIsActive::class, AuthenticateSession::class]);
+
+        Brand::apply();
 
         DevCommands::artisan('schedule:work', 'scheduler');
     }

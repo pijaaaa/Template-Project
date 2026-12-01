@@ -44,6 +44,7 @@
             "composer install",
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
             "@php -r \"preg_match('/^APP_KEY=\\S/m', file_get_contents('.env')) || passthru(escapeshellarg(PHP_BINARY).' artisan key:generate');\"",
+            "@php artisan files:key --if-missing",
             "@php artisan migrate --seed --force",
             "@php artisan db:create-test",
             "npm install --ignore-scripts",

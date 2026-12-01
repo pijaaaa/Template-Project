@@ -16,6 +16,8 @@ class MenuSeeder extends Seeder
         'roles' => ['master', 'Role', 'shield', 'roles.index', 1],
         'menus' => ['master', 'Menu', 'list-tree', 'menus.index', 2],
         'logs' => [null, 'Log aktivitas', 'history', 'logs.index', 2],
+        'settings' => [null, 'Pengaturan', 'settings', null, 3],
+        'appearance' => ['settings', 'Tampilan', 'palette', 'settings.appearance', 0],
     ];
 
     /** Hak awal role contoh; Super Admin tidak butuh baris. */

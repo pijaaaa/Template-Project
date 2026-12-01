@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\FileController;
+use App\Http\Controllers\LogoController;
 use App\Http\Middleware\LogPageView;
 use App\Livewire\Logs;
 use App\Livewire\Menus;
 use App\Livewire\Profile;
 use App\Livewire\Roles;
+use App\Livewire\Settings;
 use App\Livewire\Users;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +18,15 @@ $contoh = fn (string $view) => function () use ($view) {
 
     return view($view);
 };
+
+// Publik: logo tampil di halaman login.
+// Tanpa grup web: balasan yang di-cache publik tidak boleh membawa cookie sesi.
+Route::get('/logo', LogoController::class)->withoutMiddleware('web')->name('brand.logo');
+
+// Unduhan dicatat sendiri sebagai "download", jadi di luar pencatat halaman.
+Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
+    Route::get('/files/{file:uuid}', [FileController::class, 'show'])->name('files.show');
+});
 
 // Semua halaman aplikasi masuk grup ini. Tambahkan middleware access:{menu},{aksi} per route.
 Route::middleware(['auth', 'auth.session', 'active', LogPageView::class])->group(function () use ($contoh) {
@@ -33,6 +45,7 @@ Route::middleware(['auth', 'auth.session', 'active', LogPageView::class])->group
     Route::livewire('/roles/{role}/permissions', Roles\Permissions::class)->middleware('access:roles,view')->name('roles.permissions');
     Route::livewire('/menus', Menus\Index::class)->middleware('access:menus,view')->name('menus.index');
     Route::livewire('/logs', Logs\Index::class)->middleware('access:logs,view')->name('logs.index');
+    Route::livewire('/pengaturan/tampilan', Settings\Appearance::class)->middleware('access:appearance,view')->name('settings.appearance');
 });
 
 Route::get('/komponen/tamu', $contoh('pages.komponen-tamu'))->name('komponen.tamu');
