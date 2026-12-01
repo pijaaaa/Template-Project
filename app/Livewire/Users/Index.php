@@ -10,6 +10,7 @@ use App\Services\Access;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -135,6 +136,16 @@ class Index extends Component
         if ($this->guarded(fn () => $user->delete())) {
             $this->dispatch('toast', message: 'User dihapus.');
         }
+    }
+
+    /** Untuk user yang kehilangan perangkat dan kode cadangannya. */
+    public function resetTwoFactor(int $id, DisableTwoFactorAuthentication $disable): void
+    {
+        $this->allow('update');
+        abort_unless(auth()->user()->role->is_superadmin, 403);
+
+        $disable($this->other($id));
+        $this->dispatch('toast', message: '2FA user direset.');
     }
 
     public function editPermissions(int $id): void

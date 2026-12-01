@@ -23,6 +23,7 @@ class ActivityLog extends Model
         'login' => 'Login',
         'login_failed' => 'Login gagal',
         'logout' => 'Logout',
+        'password_reset' => 'Reset password',
         'download' => 'Unduhan',
     ];
 

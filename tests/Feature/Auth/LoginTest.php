@@ -4,7 +4,10 @@ use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Livewire\Livewire;
 
-beforeEach(fn () => $this->withoutVite());
+beforeEach(function () {
+    $this->withoutVite();
+    keamanan();
+});
 
 function masuk(string $email, string $password)
 {
@@ -55,8 +58,9 @@ it('menolak email berbentuk array tanpa error server', function () {
 });
 
 it('membatasi percobaan login per menit', function () {
-    foreach (range(1, 5) as $ke) {
-        masuk('target@contoh.test', 'salah')->assertStatus(302);
+    // Penguncian per akun diuji di LockoutTest; ini pelindung banjir per IP.
+    foreach (range(1, 30) as $ke) {
+        masuk("target$ke@contoh.test", 'salah')->assertStatus(302);
     }
 
     masuk('target@contoh.test', 'salah')->assertTooManyRequests();

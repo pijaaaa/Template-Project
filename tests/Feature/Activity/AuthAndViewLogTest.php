@@ -3,7 +3,10 @@
 use App\Models\ActivityLog;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(fn () => $this->withoutVite());
+beforeEach(function () {
+    $this->withoutVite();
+    keamanan();
+});
 
 function aksi(string ...$actions): array
 {

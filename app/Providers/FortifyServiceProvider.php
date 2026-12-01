@@ -6,7 +6,10 @@ use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
+use App\Http\Responses\ResetLinkResponse;
+use App\Models\LoginHistory;
 use App\Models\User;
+use App\Services\LoginLock;
 use App\Support\Activity;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -16,6 +19,8 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\RedirectIfTwoFactorAuthenticatable;
+use Laravel\Fortify\Contracts\FailedPasswordResetLinkRequestResponse;
+use Laravel\Fortify\Contracts\SuccessfulPasswordResetLinkRequestResponse;
 use Laravel\Fortify\Fortify;
 
 class FortifyServiceProvider extends ServiceProvider
@@ -25,7 +30,11 @@ class FortifyServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Route auth didaftarkan sendiri di routes/auth.php.
+        Fortify::ignoreRoutes();
+
+        $this->app->bind(FailedPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
+        $this->app->bind(SuccessfulPasswordResetLinkRequestResponse::class, ResetLinkResponse::class);
     }
 
     /**
@@ -40,32 +49,14 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::redirectUserForTwoFactorAuthenticationUsing(RedirectIfTwoFactorAuthenticatable::class);
 
         Fortify::loginView(fn () => view('auth.login'));
+        Fortify::twoFactorChallengeView(fn () => view('auth.two-factor-challenge'));
+        Fortify::requestPasswordResetLinkView(fn () => view('auth.forgot-password'));
+        Fortify::resetPasswordView(fn (Request $request) => view('auth.reset-password', ['request' => $request]));
 
-        // Status aktif hanya diungkap setelah password benar.
-        Fortify::authenticateUsing(function (Request $request) {
-            $user = User::where('email', $request->string(Fortify::username())->toString())->first();
+        Fortify::authenticateUsing($this->authenticate(...));
 
-            if (! $user || ! Hash::check($request->string('password')->toString(), $user->password)) {
-                return null;
-            }
-
-            if (! $user->is_active) {
-                // Event Failed tidak terpancar bila callback ini melempar exception.
-                Activity::record('login_failed', "Login ditolak, akun nonaktif: $user->email", module: 'auth', actor: $user);
-
-                throw ValidationException::withMessages([Fortify::username() => 'Akun Anda nonaktif.']);
-            }
-
-            return $user;
-        });
-
-        RateLimiter::for('login', function (Request $request) {
-            // Limiter berjalan sebelum validasi: email bisa berupa array.
-            $email = $request->input(Fortify::username());
-            $throttleKey = Str::transliterate(Str::lower(is_string($email) ? $email : '').'|'.$request->ip());
-
-            return Limit::perMinute(5)->by($throttleKey);
-        });
+        // Pelindung banjir; penguncian akun sesungguhnya ada di LoginLock.
+        RateLimiter::for('login', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
 
         RateLimiter::for('two-factor', function (Request $request) {
             return Limit::perMinute(5)->by($request->session()->get('login.id'));
@@ -78,5 +69,53 @@ class FortifyServiceProvider extends ServiceProvider
                 ($credentialId ?: $request->session()->getId()).'|'.$request->ip()
             );
         });
+    }
+
+    /**
+     * Fortify memanggil ini dua kali pada login tanpa 2FA, jadi percobaan hanya dihitung sekali per request.
+     * Hitungan dihapus saat event Login (setelah 2FA bila aktif), bukan di sini.
+     */
+    private function authenticate(Request $request): ?User
+    {
+        $email = trim($request->string(Fortify::username())->toString());
+
+        if (! $request->attributes->get('login.counted')) {
+            $minutes = app(LoginLock::class)->hit($email, (string) $request->ip());
+            $request->attributes->set('login.counted', true);
+
+            if ($minutes > 0) {
+                $this->reject("Terlalu banyak percobaan gagal. Coba lagi dalam $minutes menit.", "Login ditolak, akun terkunci: $email", $email, $this->findUser($email));
+            }
+        }
+
+        $user = $this->findUser($email);
+
+        if (! $user || ! Hash::check($request->string('password')->toString(), $user->password)) {
+            return null;
+        }
+
+        // Status aktif hanya diungkap setelah password benar.
+        if (! $user->is_active) {
+            $this->reject('Akun Anda nonaktif.', "Login ditolak, akun nonaktif: $user->email", $email, $user);
+        }
+
+        return $user;
+    }
+
+    // Collation MySQL menyamakan huruf beraksen; yang diterima hanya email yang sama persis (tanpa beda besar-kecil).
+    private function findUser(string $email): ?User
+    {
+        $user = User::where('email', $email)->first();
+
+        return $user && Str::lower($user->email) === Str::lower($email) ? $user : null;
+    }
+
+    // Event Failed tidak terpancar bila callback melempar exception, jadi dicatat di sini.
+    private function reject(string $message, string $description, string $email, ?User $user): never
+    {
+        Activity::record('login_failed', $description, module: 'auth', actor: $user);
+        LoginHistory::record('failed', $email, $user);
+
+        throw ValidationException::withMessages([Fortify::username() => $message]);
     }
 }

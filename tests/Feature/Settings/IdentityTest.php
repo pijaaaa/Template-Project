@@ -163,7 +163,8 @@ it('menambah menu pengaturan tanpa hak bawaan untuk Admin', function () {
     expect(Menu::firstWhere('key', 'appearance')->parent->key)->toBe('settings')
         ->and(RoleMenuPermission::whereRelation('menu', 'key', 'appearance')->count())->toBe(0);
 
-    Menu::whereIn('key', ['appearance'])->delete();
+    // Semua anak dulu, baru grupnya.
+    Menu::whereNotNull('parent_id')->whereIn('parent_id', Menu::where('key', 'settings')->pluck('id'))->delete();
     Menu::where('key', 'settings')->delete();
     $this->seed();
 

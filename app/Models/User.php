@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\FlushesAccess;
 use App\Models\Concerns\LogsActivity;
+use App\Notifications\ResetPasswordQueued;
 use App\Services\Access;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,13 +17,14 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\TwoFactorAuthenticatable;
 
 #[Fillable(['name', 'email', 'password', 'role_id', 'is_active', 'theme'])]
-#[Hidden(['password', 'remember_token'])]
+#[Hidden(['password', 'remember_token', 'two_factor_secret', 'two_factor_recovery_codes'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use FlushesAccess, HasFactory, LogsActivity, Notifiable;
+    use FlushesAccess, HasFactory, LogsActivity, Notifiable, TwoFactorAuthenticatable;
 
     protected $attributes = ['is_active' => true, 'theme' => 'system'];
 
@@ -46,6 +48,14 @@ class User extends Authenticatable
     public function delete(): ?bool
     {
         return DB::transaction(fn () => parent::delete());
+    }
+
+    // User nonaktif tidak dikirimi link; balasan halamannya tetap sama.
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        if ($this->is_active) {
+            $this->notify(new ResetPasswordQueued($token));
+        }
     }
 
     public function hasAccess(string $menu, string $action = 'view'): bool

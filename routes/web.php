@@ -7,6 +7,7 @@ use App\Livewire\Logs;
 use App\Livewire\Menus;
 use App\Livewire\Profile;
 use App\Livewire\Roles;
+use App\Livewire\Sessions;
 use App\Livewire\Settings;
 use App\Livewire\Users;
 use Illuminate\Http\Request;
@@ -19,17 +20,19 @@ $contoh = fn (string $view) => function () use ($view) {
     return view($view);
 };
 
+require __DIR__.'/auth.php';
+
 // Publik: logo tampil di halaman login.
 // Tanpa grup web: balasan yang di-cache publik tidak boleh membawa cookie sesi.
 Route::get('/logo', LogoController::class)->withoutMiddleware('web')->name('brand.logo');
 
 // Unduhan dicatat sendiri sebagai "download", jadi di luar pencatat halaman.
-Route::middleware(['auth', 'auth.session', 'active'])->group(function () {
+Route::middleware(['auth', 'auth.session', 'active', '2fa'])->group(function () {
     Route::get('/files/{file:uuid}', [FileController::class, 'show'])->name('files.show');
 });
 
 // Semua halaman aplikasi masuk grup ini. Tambahkan middleware access:{menu},{aksi} per route.
-Route::middleware(['auth', 'auth.session', 'active', LogPageView::class])->group(function () use ($contoh) {
+Route::middleware(['auth', 'auth.session', 'active', '2fa', LogPageView::class])->group(function () use ($contoh) {
     Route::view('/', 'pages.dashboard')->name('dashboard');
     Route::get('/komponen', $contoh('pages.komponen'))->name('komponen');
 
@@ -45,7 +48,9 @@ Route::middleware(['auth', 'auth.session', 'active', LogPageView::class])->group
     Route::livewire('/roles/{role}/permissions', Roles\Permissions::class)->middleware('access:roles,view')->name('roles.permissions');
     Route::livewire('/menus', Menus\Index::class)->middleware('access:menus,view')->name('menus.index');
     Route::livewire('/logs', Logs\Index::class)->middleware('access:logs,view')->name('logs.index');
+    Route::livewire('/sesi', Sessions\Index::class)->middleware('access:sessions,view')->name('sessions.index');
     Route::livewire('/pengaturan/tampilan', Settings\Appearance::class)->middleware('access:appearance,view')->name('settings.appearance');
+    Route::livewire('/pengaturan/keamanan', Settings\Security::class)->middleware('access:security,view')->name('settings.security');
 });
 
 Route::get('/komponen/tamu', $contoh('pages.komponen-tamu'))->name('komponen.tamu');

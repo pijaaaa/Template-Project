@@ -53,7 +53,7 @@
     <x-ui.modal name="role-form" :title="$editingId ? 'Ubah role' : 'Tambah role'">
         <form id="role-form" wire:submit="save" class="space-y-4">
             <x-ui.input wire:model="form.name" label="Nama role" autocomplete="off" required />
-            <x-ui.toggle wire:model="form.require_2fa" label="Wajib 2FA" hint="Mulai berlaku saat fitur 2FA aktif." />
+            <x-ui.toggle wire:model="form.require_2fa" label="Wajib 2FA" hint="User role ini harus mengaktifkan 2FA sebelum membuka halaman lain." />
         </form>
 
         <x-slot:footer>

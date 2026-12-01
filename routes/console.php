@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\LoginLock;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -52,3 +53,8 @@ Artisan::command('files:clean-temp', function () {
 })->purpose('Hapus unggahan sementara yang lebih dari satu jam');
 
 Schedule::command('files:clean-temp')->hourly();
+
+Artisan::command('auth:unlock {email} {--ip= : Buka juga blokir alamat IP ini}', function (LoginLock $lock) {
+    $lock->clear($this->argument('email'), $this->option('ip'));
+    $this->info('Kunci login dibuka.');
+})->purpose('Buka kunci login secara darurat');

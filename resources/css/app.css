@@ -15,6 +15,8 @@
     --color-muted: var(--ui-muted);
     --color-line: var(--ui-line);
     --color-line-strong: var(--ui-line-strong);
+    /* Latar QR harus putih di tema mana pun agar bisa dipindai. */
+    --color-qr: #fff;
     --color-primary: var(--ui-primary);
     --color-primary-fg: var(--ui-primary-fg);
     --color-secondary: var(--ui-secondary);

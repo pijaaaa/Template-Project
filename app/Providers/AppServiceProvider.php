@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\RequireAccess;
+use App\Http\Middleware\RequireTwoFactor;
 use App\Models\User;
 use App\Services\Access;
 use App\Support\Brand;
@@ -34,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(TransactionRolledBack::class, fn () => $this->app->make(Access::class)->flush());
 
         Gate::define('access', fn (User $user, string $menu, string $action = 'view') => $user->hasAccess($menu, $action));
-        Livewire::addPersistentMiddleware([RequireAccess::class, EnsureUserIsActive::class, AuthenticateSession::class]);
+        Livewire::addPersistentMiddleware([RequireAccess::class, EnsureUserIsActive::class, AuthenticateSession::class, RequireTwoFactor::class]);
 
         Brand::apply();
 

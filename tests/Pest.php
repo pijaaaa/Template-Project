@@ -2,8 +2,10 @@
 
 use App\Models\Menu;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -41,6 +43,20 @@ function userDengan(array $grants = [], array $attributes = []): User
 function superAdmin(): User
 {
     return User::factory()->superAdmin()->create();
+}
+
+/** Atur pengaturan keamanan; bawaan test lama: tanpa captcha. */
+function keamanan(array $nilai = []): void
+{
+    Setting::put('security', ['captcha' => false, 'max_attempts' => 5, 'lock_minutes' => 15, ...$nilai]);
+}
+
+/** Pasang captcha yang jawabannya diketahui, seperti yang dibuat route gambar. */
+function captchaBerjawaban(string $jawaban = 'abcde'): void
+{
+    $hash = app('hash')->driver('bcrypt')->make($jawaban);
+    Cache::put('captcha_'.md5($hash), true, 60);
+    test()->withSession(['captcha' => ['sensitive' => false, 'key' => $hash, 'encrypt' => false]]);
 }
 
 function snapshotLivewire(string $url): string

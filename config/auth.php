@@ -114,4 +114,17 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Waktu Minimum Balasan Login dan Reset Password
+    |--------------------------------------------------------------------------
+    |
+    | Dalam mikrodetik. Hanya email terdaftar yang membayar bcrypt, jadi nilai
+    | ini harus lebih lama dari satu bcrypt di server (BCRYPT_ROUNDS=12 sekitar
+    | 250 ms) agar waktu balasan tidak membedakan email terdaftar dan tidak.
+    |
+    */
+
+    'timebox_duration' => 500000,
+
 ];

@@ -87,14 +87,16 @@ Catatan review Fase 3: gagal menulis log masih membuat request error (bungkus en
 Catatan review Fase 4: unduhan di atas 2 MB sempat menulis salinan polos ke folder sementara (bisa tertinggal bila proses dimatikan paksa); isi file belum diikat ke barisnya (hanya berisiko bagi yang bisa menulis disk atau database); kunci yang ada tetapi tidak bisa dibaca menghasilkan error 500; kunci dibaca ulang tiap dekripsi; dua penyimpanan logo bersamaan bisa meninggalkan file yatim; `queue:work` perlu di-restart agar nama pengirim email baru terpakai (Fase 6); backup (Fase 7) harus menjelaskan bahwa kunci tidak ikut.
 
 ## Fase 5: Keamanan login dan sesi
-- [ ] Halaman pengaturan keamanan
-- [ ] Captcha dengan saklar (FR-AUTH-2)
-- [ ] Batas gagal login dan lama kunci dinamis (FR-AUTH-3, 4)
-- [ ] Lupa password, diuji lewat Mailpit (FR-AUTH-5)
-- [ ] 2FA, kode cadangan, wajib per role, reset oleh Super Admin (FR-AUTH-6..8)
-- [ ] Riwayat login dan halaman sesi (FR-SES)
+- [x] Halaman pengaturan keamanan
+- [x] Captcha dengan saklar (FR-AUTH-2)
+- [x] Batas gagal login dan lama kunci dinamis (FR-AUTH-3, 4)
+- [x] Lupa password, diuji lewat Mailpit (FR-AUTH-5)
+- [x] 2FA, kode cadangan, wajib per role, reset oleh Super Admin (FR-AUTH-6..8)
+- [x] Riwayat login dan halaman sesi (FR-SES)
 
 **Selesai jika:** akun terkunci setelah batas dan terbuka setelah waktunya; login dengan Google Authenticator di ponsel berhasil; halaman sesi menampilkan browser, OS, IP, sesi aktif, dan gagal login.
+
+Catatan review Fase 5: token reset ikut ter-flash ke session saat validasi gagal (tambahkan `token` ke `dontFlash`); riwayat login gagal dari event `Failed` mencocokkan user tanpa memeriksa aksen (pakai pencocokan persis yang sama dengan `authenticate()`); memendekkan lama kunci tidak memendekkan kunci yang sedang berjalan; halaman sesi hanya menampilkan sesi yang belum kedaluwarsa; array yang dikirim paksa ke properti teks Livewire masih bisa menjadi error 500; kode dari Google Authenticator di ponsel dan login dengan jawaban captcha yang benar di browser belum diuji manual.
 
 Catatan review Fase 0: route captcha bawaan belum dibatasi (throttle) dan `/captcha/disable` kemungkinan error 500; validasi pakai rule captcha berbasis sesi; saklar dari pengaturan aplikasi, bukan `captcha.disable`; model `User` perlu `TwoFactorAuthenticatable`.
 

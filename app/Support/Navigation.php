@@ -81,7 +81,8 @@ class Navigation
         }
 
         $name = $menu->route;
-        $patterns = str_contains($name, '.') ? [$name, Str::beforeLast($name, '.').'.*'] : [$name];
+        // Hanya halaman daftar yang menaungi halaman turunannya; settings.* adalah halaman-halaman yang setara.
+        $patterns = str_ends_with($name, '.index') ? [$name, Str::beforeLast($name, '.').'.*'] : [$name];
 
         return self::item($menu, route($name), request()->routeIs(...$patterns), []);
     }

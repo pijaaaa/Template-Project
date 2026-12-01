@@ -1,5 +1,7 @@
 <?php
 
+use Laravel\Fortify\Features;
+
 return [
 
     /*
@@ -159,6 +161,9 @@ return [
     |
     */
 
-    'features' => [], // diaktifkan di Fase 2 dan 5
+    'features' => [
+        Features::resetPasswords(),
+        Features::twoFactorAuthentication(['confirm' => true, 'confirmPassword' => true]),
+    ], // diaktifkan di Fase 2 dan 5
 
 ];

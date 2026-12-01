@@ -50,6 +50,13 @@
                                     @endunless
                                 @endcan
 
+                                @if (! $self && auth()->user()->role->is_superadmin && $user->two_factor_secret !== null)
+                                    <x-ui.button variant="ghost" size="sm" data-name="{{ $user->name }}" aria-label="Reset 2FA {{ $user->name }}" title="Reset 2FA"
+                                        x-on:click="if (await ui.confirm({ title: 'Reset 2FA?', text: '2FA milik ' + $el.dataset.name + ' akan dimatikan.', confirmText: 'Reset', danger: true })) $wire.resetTwoFactor({{ $user->id }})">
+                                        <x-lucide-shield-off class="size-4" aria-hidden="true" />
+                                    </x-ui.button>
+                                @endif
+
                                 @can('access', ['users', 'delete'])
                                     @unless ($self)
                                         <x-ui.button variant="ghost" size="sm" data-name="{{ $user->name }}" aria-label="Hapus {{ $user->name }}" title="Hapus"

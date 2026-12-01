@@ -3,6 +3,9 @@
 namespace App\Actions\Fortify;
 
 use App\Models\User;
+use App\Services\LoginLock;
+use App\Support\Activity;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -25,8 +28,16 @@ class ResetUserPassword implements ResetsUserPasswords
             'password' => $this->passwordRules(),
         ])->validate();
 
-        $user->forceFill([
-            'password' => Hash::make($input['password']),
-        ])->save();
+        // Token yang sempat dibuat sebelum dinonaktifkan tidak boleh dipakai.
+        if (! $user->is_active) {
+            throw ValidationException::withMessages(['email' => __('passwords.token')]);
+        }
+
+        DB::transaction(function () use ($user, $input) {
+            $user->forceFill(['password' => Hash::make($input['password'])])->save();
+            DB::table(config('session.table'))->where('user_id', $user->id)->delete();
+            app(LoginLock::class)->clear($user->email);
+            Activity::record('password_reset', "Password direset: $user->email", module: 'auth', actor: $user);
+        });
     }
 }

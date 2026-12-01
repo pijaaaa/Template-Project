@@ -72,6 +72,29 @@ Contoh menu baru dengan kunci `laporan`:
 
 Hak akses diatur di halaman Role (matriks) dan User (hak khusus). User hanya bisa mengelola orang dan role yang haknya tercakup haknya sendiri.
 
+## Keamanan login
+
+Pada pemasangan yang sudah ada, jalankan `php artisan migrate --seed` setelah memperbarui kode agar tabel dan menu baru terpasang.
+
+**Pengaturan > Keamanan** (awalnya hanya Super Admin): captcha pada form login (bawaan menyala), batas gagal login (3–20, bawaan 5), dan lama kunci (1–1440 menit, bawaan 15). Perubahan langsung berlaku.
+
+- Kegagalan dihitung per email, terdaftar atau tidak, dan per alamat IP (4 kali batas). Kode 2FA yang salah ikut dihitung.
+- Orang yang berbagi satu IP (satu kantor) ikut terkunci bersama. Di belakang reverse proxy, atur `trustProxies` di `bootstrap/app.php`; tanpanya semua user dianggap satu IP.
+- Balasan login dan lupa password yang gagal ditahan minimal 500 ms (`timebox_duration` di `config/auth.php`).
+- Buka kunci darurat: `php artisan auth:unlock nama@contoh.test`, tambahkan `--ip=203.0.113.5` bila alamat IP-nya ikut terkunci.
+
+**Lupa password** butuh SMTP (`MAIL_*` di `.env`) dan queue worker (`composer dev` sudah menjalankannya; di server jalankan `php artisan queue:work`). Link dibuat dari `APP_URL`, berlaku 60 menit, dan tidak dikirim ke akun nonaktif. Di lokal, email muncul di Mailpit.
+
+**2FA** diaktifkan dari halaman Profil: pindai QR dengan Google Authenticator, masukkan kodenya, lalu simpan kode cadangan. Role dengan **Wajib 2FA** diarahkan ke Profil sampai 2FA-nya aktif. Jam server harus akurat, dan secretnya dienkripsi dengan `APP_KEY` (mengganti `APP_KEY` membuat 2FA harus direset).
+
+Bila perangkat hilang: pakai salah satu kode cadangan, atau minta Super Admin menekan **Reset 2FA** di halaman User. Bila satu-satunya Super Admin kehilangan perangkat dan kode cadangannya, jalankan di server lewat `php artisan tinker`:
+
+```php
+App\Models\User::firstWhere('email', 'nama@contoh.test')->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
+```
+
+**Sesi login** (Super Admin dan Admin) menampilkan sesi aktif beserta browser, sistem operasi, dan IP, jumlah gagal login, serta riwayat login yang disimpan permanen. Halaman ini membutuhkan `SESSION_DRIVER=database`.
+
 ## Log aktivitas
 
 Login, gagal login, logout, halaman yang dibuka, dan perubahan data tercatat di menu **Log aktivitas**. Log hanya bisa dibaca dan tidak dihapus otomatis.

@@ -17,6 +17,8 @@
         </form>
     </x-ui.card>
 
+    <livewire:two-factor />
+
     <x-ui.card title="Tampilan">
         <p class="mb-3 text-sm text-muted">Tersimpan di akun Anda dan berlaku di perangkat mana pun.</p>
         <x-ui.theme-switcher class="w-fit" />
