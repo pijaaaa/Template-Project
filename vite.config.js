@@ -18,6 +18,8 @@ export default defineConfig({
         tailwindcss(),
     ],
     server: {
+        // Bawaan "localhost" menjadi [::1] di Windows; bila tak terjangkau browser, halaman tampil tanpa style.
+        host: '127.0.0.1',
         watch: {
             ignored: ['**/storage/framework/views/**'],
         },

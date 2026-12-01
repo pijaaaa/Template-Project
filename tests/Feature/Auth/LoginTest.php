@@ -128,3 +128,13 @@ it('keluar lewat tombol Keluar', function () {
 
     $this->assertGuest();
 });
+
+it('menyediakan tombol mata hanya pada password di halaman masuk', function () {
+    $isi = $this->withoutVite()->get('/login')->assertOk()->getContent();
+
+    // Tetap password sampai diminta; tombolnya tidak boleh mengirim form.
+    expect($isi)->toMatch('/<input[^>]*type="password"[^>]*name="password"|<input[^>]*name="password"[^>]*type="password"/')
+        ->toContain('aria-label="Tampilkan password"')
+        ->and(substr_count($isi, 'aria-label="Tampilkan password"'))->toBe(1)
+        ->and($isi)->toMatch('/<button type="button"[^>]*aria-label="Tampilkan password"/');
+});

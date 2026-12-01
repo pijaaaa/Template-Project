@@ -67,6 +67,8 @@ Perintah ini berurutan:
 
 Di Windows bisa muncul pesan `ERROR: Invalid syntax. Value expected for '-r'`; abaikan. Aman dijalankan ulang: `.env` dan `APP_KEY` yang sudah ada tidak diubah. Perhatikan bahwa migrasi dijalankan dengan `--force`, jadi periksa isi `.env` sebelum menjalankannya di server yang menyimpan data penting.
 
+Bila halaman tampil polos tanpa style: server Vite yang pernah dijalankan sudah mati. Jalankan lagi `composer dev`, atau hapus file `public/hot` lalu `npm run build`.
+
 ## Akun awal
 
 Seeder membuat satu Super Admin: `superadmin@template.test`. Passwordnya diambil dari `SEED_ADMIN_PASSWORD` di `.env`; jika kosong, password acak dibuat dan **dicetak sekali** di terminal saat `composer setup`. Super Admin hanya dibuat bila belum ada, jadi mengubah `SEED_ADMIN_PASSWORD` setelahnya tidak berpengaruh. Untuk database lokal yang datanya boleh hilang: isi variabel itu lalu jalankan `php artisan migrate:fresh --seed`.
@@ -501,7 +503,7 @@ Daftar berhalaman memakai `paginate()` di komponen Livewire (trait `WithPaginati
 |---|---|
 | `x-ui.button` | `<x-ui.button variant="secondary" size="sm">Batal</x-ui.button>` (variant: `primary`, `secondary`, `danger`, `ghost`; `href` menjadikannya tautan) |
 | `x-ui.field` | `<x-ui.field id="warna" label="Warna"><input type="color" id="warna"></x-ui.field>` |
-| `x-ui.input` | `<x-ui.input wire:model="form.name" label="Nama" hint="Sesuai KTP" required />` |
+| `x-ui.input` | `<x-ui.input wire:model="form.name" label="Nama" hint="Sesuai KTP" required />` (`type="password" reveal` menambah tombol mata) |
 | `x-ui.select` | `<x-ui.select wire:model="form.role" label="Peran" placeholder="Pilih peran" :options="['admin' => 'Admin']" />` |
 | `x-ui.textarea` | `<x-ui.textarea wire:model="form.note" label="Catatan" />` |
 | `x-ui.checkbox` | `<x-ui.checkbox wire:model="form.channels" value="email" label="Email" />` (dalam grup, `value` wajib) |

@@ -20,7 +20,7 @@
         <form method="POST" action="{{ route('login') }}" class="space-y-4">
             @csrf
             <x-ui.input name="email" type="email" label="Email" :value="is_string(old('email')) ? old('email') : ''" autocomplete="username" required autofocus />
-            <x-ui.input name="password" type="password" label="Password" autocomplete="current-password" required />
+            <x-ui.input name="password" type="password" label="Password" autocomplete="current-password" required reveal />
 
             @if (\App\Support\SecuritySettings::captcha())
                 <div class="space-y-2" x-data="{ src: '{{ url('/captcha/default') }}?' + Date.now() }">
