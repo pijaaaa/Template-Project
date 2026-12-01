@@ -96,6 +96,8 @@ Catatan review Fase 4: unduhan di atas 2 MB sempat menulis salinan polos ke fold
 
 **Selesai jika:** akun terkunci setelah batas dan terbuka setelah waktunya; login dengan Google Authenticator di ponsel berhasil; halaman sesi menampilkan browser, OS, IP, sesi aktif, dan gagal login.
 
+Catatan review Fase 8: selama worker mati, satu job pemeriksaan bertambah tiap 10 menit di antrean (kunci unik kedaluwarsa; naikkan `uniqueFor` bila mengganggu); dengan `CACHE_STORE=array` atau `null` detak selalu gagal dengan petunjuk yang tidak menyebut cache; pemeriksaan storage hanya mewakili user web, bukan user worker atau cron; pemeriksaan HTTPS hanya membaca `APP_URL`; setiap aksi di halaman Go-live menjalankan ulang semua pemeriksaan (sekitar 2 detik di lokal).
+
 Catatan review Fase 7: backup lama yang gagal dihapus saat retensi (misalnya sedang diunduh) membuat `backup:run` error dan email hasilnya tidak terkirim (bungkus tiap hapus dengan `rescue`); `DB_DATABASE` berawalan `-` diteruskan ke `mysqldump` sebagai opsi (tambahkan `--` atau tolak di validasi); snapshot `.env` belum ditulis lewat file sementara dan salinan `sebelum-rollback-*.env` tidak pernah dibersihkan; sebagian test halaman Environment menjalankan `config:clear` sungguhan; bila pengembalian `.env` sesudah pemeriksaan gagal juga gagal, pesannya tidak menyebut skrip darurat; menghapus backup dan mengubah retensi tidak meminta password.
 
 Catatan review Fase 6: penguncian lewat email beraksen tidak mengirim email "akun terkunci" ke pemilik asli; email yang sudah diantrekan tetap terkirim walau usernya dinonaktifkan sebelum worker memprosesnya; saat maintenance, cookie "ingat saya" user biasa tetap tercatat sebagai login berhasil walau halamannya 503; penguncian kedua dalam masa kunci yang sama tidak mengirim email lagi; dengan `QUEUE_CONNECTION=sync` waktu balasan login yang mengunci akun bisa berbeda; link menu Maintenance terlihat oleh non-Super Admin yang diberi haknya (halamannya 403); hak ubah Notifikasi bisa diberikan ke role lain, termasuk untuk mematikan email keamanan.
@@ -121,9 +123,9 @@ Catatan review Fase 0: route captcha bawaan belum dibatasi (throttle) dan `/capt
 **Selesai jika:** hasil backup berhasil dipulihkan; password database yang salah ditolak; `.env` yang sengaja dirusak bisa dipulihkan lewat script darurat.
 
 ## Fase 8: Go-live checklist
-- [ ] Heartbeat scheduler dan queue worker
-- [ ] Pemeriksaan otomatis staging/production (FR-LIVE-1..3)
-- [ ] Item manual dengan pencatatan (FR-LIVE-4)
+- [x] Heartbeat scheduler dan queue worker
+- [x] Pemeriksaan otomatis staging/production (FR-LIVE-1..3)
+- [x] Item manual dengan pencatatan (FR-LIVE-4)
 
 **Selesai jika:** di lingkungan lokal, item yang memang belum siap tampil gagal dengan petunjuk perbaikan.
 

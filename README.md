@@ -190,6 +190,27 @@ php scripts/env-rollback.php latest    # pulihkan yang terakhir
 
 Skrip ini tidak memuat Laravel, memulihkan seluruh file, menghapus cache konfigurasi, dan menyimpan isi yang rusak sebagai `sebelum-rollback-*.env`.
 
+## Go-live
+
+**Pengaturan > Go-live** (selalu hanya Super Admin): pilih **Staging** atau **Production**, baca hasil pemeriksaan otomatis beserta cara memperbaikinya, lalu centang pekerjaan manual (DNS, sertifikat, cadangan kunci, restore, dan lainnya) per target. Sistem dinyatakan siap bila tidak ada yang gagal, semua pemeriksaan bisa dijalankan, dan semua item manual dicentang. Halaman memeriksa server yang sedang membukanya, jadi jalankan di staging dan di production masing-masing.
+
+Dua proses latar harus hidup di server:
+
+```bash
+# cron (crontab -e) milik user yang sama dengan web server
+* * * * * php /path/artisan schedule:run >> /dev/null 2>&1
+
+# dijaga Supervisor atau systemd agar hidup lagi setelah mati atau restart
+php /path/artisan queue:work
+```
+
+- Scheduler menulis detak tiap menit dan mengantrekan satu pemeriksaan untuk worker; keduanya dianggap mati bila diam lebih dari 5 menit. Detak disimpan di cache, jadi `php artisan cache:clear` mengosongkannya sampai menit berikutnya.
+- Setelah deploy, jalankan `php artisan queue:restart` agar worker memakai kode baru.
+- Pemeriksaan email lulus bila **Kirim email uji** berhasil dalam 7 hari terakhir dengan pengaturan email yang sama. Artinya server email menerima pesannya; pastikan sendiri emailnya sampai.
+- Backup harus berumur paling lama 24 jam (production) atau 7 hari (staging).
+- Pemeriksaan kunci enkripsi menjalankan `git` di folder proyek. Bila git menolak (misalnya pemilik folder berbeda), hasilnya peringatan; daftarkan foldernya dengan `git config --global --add safe.directory /path` untuk user web server.
+- Menambah item manual: tambahkan barisnya di `App\Models\GoLiveCheck::ITEMS`.
+
 ## Log aktivitas
 
 Login, gagal login, logout, halaman yang dibuka, dan perubahan data tercatat di menu **Log aktivitas**. Log hanya bisa dibaca dan tidak dihapus otomatis.

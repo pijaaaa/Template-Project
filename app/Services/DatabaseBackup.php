@@ -20,7 +20,7 @@ class DatabaseBackup
 {
     public const TIMEOUT = 1800;
 
-    private const STALE_MINUTES = 60;
+    public const STALE_MINUTES = 60;
 
     /** Baris ini ditulis mysqldump hanya bila dump selesai utuh. */
     private const COMPLETED = '-- Dump completed';

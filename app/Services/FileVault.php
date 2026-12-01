@@ -210,6 +210,17 @@ class FileVault
         @unlink($file->getRealPath());
     }
 
+    public function keyAvailable(): bool
+    {
+        try {
+            $this->key('periksa');
+
+            return true;
+        } catch (VaultException) {
+            return false;
+        }
+    }
+
     private function key(string $purpose): string
     {
         $path = config('files.key_path');

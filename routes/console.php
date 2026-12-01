@@ -1,9 +1,11 @@
 <?php
 
+use App\Jobs\QueueHeartbeat;
 use App\Models\Setting;
 use App\Services\DatabaseBackup;
 use App\Services\LoginLock;
 use App\Support\BackupSettings;
+use App\Support\Heartbeat;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +46,12 @@ Artisan::command('files:key {--if-missing : Diam bila kunci sudah ada}', functio
 
     return 0;
 })->purpose('Membuat kunci enkripsi file unggahan');
+
+// Paling awal: perintah terjadwal yang lama (backup) tidak boleh menunda detak.
+Schedule::call(function () {
+    Heartbeat::beat('scheduler');
+    QueueHeartbeat::dispatch();
+})->name('heartbeat')->everyMinute();
 
 // Unggahan sementara Livewire belum terenkripsi: yang tidak jadi disimpan dibuang tiap jam.
 Artisan::command('files:clean-temp', function () {

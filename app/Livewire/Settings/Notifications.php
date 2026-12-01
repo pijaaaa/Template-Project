@@ -3,18 +3,16 @@
 namespace App\Livewire\Settings;
 
 use App\Livewire\Concerns\ManagesMenu;
+use App\Livewire\Concerns\SendsTestMail;
 use App\Models\Setting;
-use App\Notifications\SmtpTest;
 use App\Support\MailSettings;
-use Illuminate\Support\Facades\RateLimiter;
 use Livewire\Attributes\Title;
 use Livewire\Component;
-use Throwable;
 
 #[Title('Notifikasi')]
 class Notifications extends Component
 {
-    use ManagesMenu;
+    use ManagesMenu, SendsTestMail;
 
     private const MENU = 'notifications';
 
@@ -49,25 +47,7 @@ class Notifications extends Component
     public function sendTest(): void
     {
         $this->allow('update');
-        $user = auth()->user();
-
-        if (! RateLimiter::attempt("smtp-test:$user->id", 3, fn () => true)) {
-            $this->dispatch('toast', message: 'Terlalu sering. Coba lagi sebentar.', type: 'error');
-
-            return;
-        }
-
-        try {
-            $user->notifyNow(new SmtpTest);
-        } catch (Throwable $exception) {
-            // Pesan transport bisa memuat host dan nama akun SMTP: hanya ke log.
-            report($exception);
-            $this->dispatch('toast', message: 'Email uji gagal dikirim. Periksa pengaturan SMTP; rinciannya ada di storage/logs.', type: 'error');
-
-            return;
-        }
-
-        $this->dispatch('toast', message: "Email uji dikirim ke $user->email.");
+        $this->sendTestMail();
     }
 
     public function validationAttributes(): array

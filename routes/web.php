@@ -58,6 +58,7 @@ Route::middleware(['auth', 'auth.session', 'active', '2fa', LogPageView::class])
     Route::livewire('/pengaturan/maintenance', Settings\Maintenance::class)->middleware('access:maintenance,view')->name('settings.maintenance');
     Route::livewire('/pengaturan/backup', Settings\Backups::class)->middleware('access:backups,view')->name('settings.backups');
     Route::livewire('/pengaturan/env', Settings\Environment::class)->middleware('access:env,view')->name('settings.env');
+    Route::livewire('/pengaturan/go-live', Settings\GoLive::class)->middleware('access:golive,view')->name('settings.golive');
 });
 
 Route::get('/komponen/tamu', $contoh('pages.komponen-tamu'))->name('komponen.tamu');
