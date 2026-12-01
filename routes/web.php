@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\LogoController;
 use App\Http\Middleware\LogPageView;
@@ -29,6 +30,8 @@ Route::get('/logo', LogoController::class)->withoutMiddleware('web')->name('bran
 // Unduhan dicatat sendiri sebagai "download", jadi di luar pencatat halaman.
 Route::middleware(['auth', 'auth.session', 'active', '2fa'])->group(function () {
     Route::get('/files/{file:uuid}', [FileController::class, 'show'])->name('files.show');
+    Route::get('/pengaturan/backup/{backup}/unduh', BackupDownloadController::class)
+        ->whereNumber('backup')->middleware('access:backups,view')->name('backups.download');
 });
 
 // Semua halaman aplikasi masuk grup ini. Tambahkan middleware access:{menu},{aksi} per route.
@@ -53,6 +56,8 @@ Route::middleware(['auth', 'auth.session', 'active', '2fa', LogPageView::class])
     Route::livewire('/pengaturan/keamanan', Settings\Security::class)->middleware('access:security,view')->name('settings.security');
     Route::livewire('/pengaturan/notifikasi', Settings\Notifications::class)->middleware('access:notifications,view')->name('settings.notifications');
     Route::livewire('/pengaturan/maintenance', Settings\Maintenance::class)->middleware('access:maintenance,view')->name('settings.maintenance');
+    Route::livewire('/pengaturan/backup', Settings\Backups::class)->middleware('access:backups,view')->name('settings.backups');
+    Route::livewire('/pengaturan/env', Settings\Environment::class)->middleware('access:env,view')->name('settings.env');
 });
 
 Route::get('/komponen/tamu', $contoh('pages.komponen-tamu'))->name('komponen.tamu');

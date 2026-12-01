@@ -16,6 +16,7 @@ return [
     'modules' => [
         'account' => ['label' => 'Akun', 'description' => 'Saat akun baru dibuat.'],
         'security' => ['label' => 'Keamanan', 'description' => 'Saat akun terkunci atau password diubah.'],
+        'backup' => ['label' => 'Backup', 'description' => 'Saat backup database berhasil atau gagal.'],
     ],
 
 ];

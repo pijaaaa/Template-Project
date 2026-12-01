@@ -3,6 +3,7 @@
 namespace App\Livewire\Settings;
 
 use App\Livewire\Concerns\ManagesMenu;
+use App\Livewire\Concerns\SuperAdminOnly;
 use App\Models\Setting;
 use App\Support\Maintenance as MaintenanceMode;
 use Livewire\Attributes\Title;
@@ -11,15 +12,10 @@ use Livewire\Component;
 #[Title('Maintenance')]
 class Maintenance extends Component
 {
-    use ManagesMenu;
+    // SuperAdminOnly: orang lain yang menyalakannya akan mengunci dirinya sendiri.
+    use ManagesMenu, SuperAdminOnly;
 
     private const MENU = 'maintenance';
-
-    // Selalu hanya Super Admin: orang lain yang menyalakannya akan mengunci dirinya sendiri.
-    public function boot(): void
-    {
-        abort_unless(auth()->user()?->role->is_superadmin, 403);
-    }
 
     public function activate(): void
     {

@@ -96,6 +96,8 @@ Catatan review Fase 4: unduhan di atas 2 MB sempat menulis salinan polos ke fold
 
 **Selesai jika:** akun terkunci setelah batas dan terbuka setelah waktunya; login dengan Google Authenticator di ponsel berhasil; halaman sesi menampilkan browser, OS, IP, sesi aktif, dan gagal login.
 
+Catatan review Fase 7: backup lama yang gagal dihapus saat retensi (misalnya sedang diunduh) membuat `backup:run` error dan email hasilnya tidak terkirim (bungkus tiap hapus dengan `rescue`); `DB_DATABASE` berawalan `-` diteruskan ke `mysqldump` sebagai opsi (tambahkan `--` atau tolak di validasi); snapshot `.env` belum ditulis lewat file sementara dan salinan `sebelum-rollback-*.env` tidak pernah dibersihkan; sebagian test halaman Environment menjalankan `config:clear` sungguhan; bila pengembalian `.env` sesudah pemeriksaan gagal juga gagal, pesannya tidak menyebut skrip darurat; menghapus backup dan mengubah retensi tidak meminta password.
+
 Catatan review Fase 6: penguncian lewat email beraksen tidak mengirim email "akun terkunci" ke pemilik asli; email yang sudah diantrekan tetap terkirim walau usernya dinonaktifkan sebelum worker memprosesnya; saat maintenance, cookie "ingat saya" user biasa tetap tercatat sebagai login berhasil walau halamannya 503; penguncian kedua dalam masa kunci yang sama tidak mengirim email lagi; dengan `QUEUE_CONNECTION=sync` waktu balasan login yang mengunci akun bisa berbeda; link menu Maintenance terlihat oleh non-Super Admin yang diberi haknya (halamannya 403); hak ubah Notifikasi bisa diberikan ke role lain, termasuk untuk mematikan email keamanan.
 
 Catatan review Fase 5: token reset ikut ter-flash ke session saat validasi gagal (tambahkan `token` ke `dontFlash`); riwayat login gagal dari event `Failed` mencocokkan user tanpa memeriksa aksen (pakai pencocokan persis yang sama dengan `authenticate()`); memendekkan lama kunci tidak memendekkan kunci yang sedang berjalan; halaman sesi hanya menampilkan sesi yang belum kedaluwarsa; array yang dikirim paksa ke properti teks Livewire masih bisa menjadi error 500; kode dari Google Authenticator di ponsel dan login dengan jawaban captcha yang benar di browser belum diuji manual.
@@ -110,11 +112,11 @@ Catatan review Fase 0: route captcha bawaan belum dibatasi (throttle) dan `/capt
 **Selesai jika:** email tidak terkirim saat salah satu saklar mati (reset password tetap terkirim); saat maintenance, hanya Super Admin yang bisa masuk.
 
 ## Fase 7: Backup dan editor `.env`
-- [ ] Command backup, jadwal, retensi, halaman backup (FR-BKP)
-- [ ] Notifikasi Backup
-- [ ] Panduan restore di README, dicoba ke database kosong
-- [ ] Editor `.env`: daftar putih, penyamaran, uji koneksi (FR-ENV-1..4)
-- [ ] Snapshot, rollback otomatis dan manual, script darurat (FR-ENV-5..8)
+- [x] Command backup, jadwal, retensi, halaman backup (FR-BKP)
+- [x] Notifikasi Backup
+- [x] Panduan restore di README, dicoba ke database kosong
+- [x] Editor `.env`: daftar putih, penyamaran, uji koneksi (FR-ENV-1..4)
+- [x] Snapshot, rollback otomatis dan manual, script darurat (FR-ENV-5..8)
 
 **Selesai jika:** hasil backup berhasil dipulihkan; password database yang salah ditolak; `.env` yang sengaja dirusak bisa dipulihkan lewat script darurat.
 

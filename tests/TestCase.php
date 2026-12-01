@@ -19,6 +19,16 @@ abstract class TestCase extends BaseTestCase
         File::put($key, base64_encode(random_bytes(32)));
         config()->set('files.key_path', $key);
         Storage::fake('local');
+
+        // Test tidak pernah menyentuh backup, .env, atau snapshot asli: semuanya di folder sementara yang baru.
+        $temp = storage_path('framework/testing/sensitif');
+        File::deleteDirectory($temp);
+        File::ensureDirectoryExists("$temp/backups");
+        File::ensureDirectoryExists("$temp/env");
+        config()->set('backup.path', "$temp/backups");
+        config()->set('envfile.path', "$temp/env/.env");
+        config()->set('envfile.snapshots', "$temp/env/snapshots");
+        config()->set('envfile.keep', 20);
     }
 
     // Cek sebelum RefreshDatabase menghapus apa pun: config yang ter-cache mengabaikan phpunit.xml.

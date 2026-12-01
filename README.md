@@ -11,6 +11,7 @@ Template aplikasi yang bisa dipakai ulang, dengan tampilan berbahasa Indonesia. 
 | Node.js 22.12 atau lebih baru | beserta npm |
 | MySQL 8.4 | `127.0.0.1:3306`, user `root` tanpa password (bawaan Laragon) |
 | Mailpit | SMTP di port 1025, kotak masuk di http://localhost:8025 |
+| `mysqldump` | untuk backup dan test; isi `MYSQLDUMP_PATH` di `.env` bila tidak ada di PATH |
 
 MySQL harus sudah berjalan sebelum setup. Mailpit dijalankan terpisah dan baru dibutuhkan saat aplikasi mengirim email. Jika akun MySQL berbeda, salin `.env.example` menjadi `.env`, ubah `DB_USERNAME` dan `DB_PASSWORD`, lalu jalankan setup.
 
@@ -126,6 +127,68 @@ php artisan maintenance:off
 ```
 
 Ini berbeda dari `php artisan down` milik Laravel, yang menutup seluruh aplikasi termasuk login dan dipakai saat deploy. Route baru di grup `web` otomatis ikut tertutup.
+
+## Backup database
+
+**Pengaturan > Backup** (selalu hanya Super Admin): buat, unduh, dan hapus backup, atur jadwal (mati, harian, atau mingguan tiap Senin) dan jumlah yang disimpan. Mengunduh meminta password lagi.
+
+- Isinya dump penuh database (struktur, data, routine, trigger, event) berbentuk `.sql.gz` di `storage/app/backups`. **Tidak dienkripsi**: perlakukan seperti database itu sendiri.
+- Program `mysqldump` diatur lewat `MYSQLDUMP_PATH` di `.env`. Contoh Laragon: `MYSQLDUMP_PATH="C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqldump.exe"`. Harus `mysqldump` dari MySQL; versi MariaDB tidak didukung.
+- Backup dari layar butuh queue worker. Jadwal butuh scheduler: `composer dev` menjalankan keduanya; di server pasang cron `* * * * * php /path/artisan schedule:run` dan jalankan `php artisan queue:work`.
+- Manual dari terminal: `php artisan backup:run`. Satu backup dibatasi 30 menit.
+- **File unggahan (`storage/app/private`) dan kunci enkripsi (`storage/app/keys`) tidak termasuk.** Salin keduanya terpisah; tanpa kunci, file unggahan tidak bisa dibuka.
+- Salin juga backup ke luar server: file yang hanya ada di server ikut hilang bersama server.
+
+### Memulihkan (restore)
+
+Pemulihan sengaja dilakukan dari terminal, ke database **kosong**.
+
+1. Matikan queue worker dan scheduler, atau nyalakan `php artisan down`.
+2. Buat database kosong, misalnya `CREATE DATABASE template_pulih;`.
+3. Muat backupnya.
+
+   Windows (PowerShell):
+
+   ```powershell
+   php -r "copy('compress.zlib://storage/app/backups/NAMA.sql.gz', 'pulih.sql');"
+   ```
+
+   ```powershell
+   cmd /c "mysql -h 127.0.0.1 -u root -p template_pulih < pulih.sql"
+   ```
+
+   ```powershell
+   Remove-Item pulih.sql
+   ```
+
+   Linux:
+
+   ```bash
+   gunzip -c storage/app/backups/NAMA.sql.gz | mysql -h 127.0.0.1 -u root -p template_pulih
+   ```
+
+4. Arahkan `DB_DATABASE` di `.env` ke database itu (edit file secara manual), lalu `php artisan migrate --force` bila kodenya lebih baru dari backup.
+5. Jalankan `php artisan cache:clear --locks` (backup membawa kunci "sedang berjalan"; tanpa langkah ini backup baru ditolak sampai 30 menit) dan `php artisan queue:restart`.
+
+Backup memuat catatan tentang dirinya sendiri saat masih berjalan; sesudah restore baris itu tampil gagal setelah satu jam. Itu tidak berarti data yang dipulihkan rusak.
+
+## Pengaturan `.env`
+
+**Pengaturan > Environment** (selalu hanya Super Admin, dengan password) mengubah `APP_ENV`, `APP_DEBUG`, `APP_URL`, `DB_*`, dan `MAIL_*`. `APP_KEY` tidak bisa dilihat atau diubah.
+
+- Database baru disimpan hanya bila bisa dihubungi, sudah dimigrasi lengkap, dan punya Super Admin aktif. Untuk database yang masih perlu `migrate` (misalnya backup lama), ubah `.env` secara manual.
+- Setiap perubahan menyimpan salinan lama di `storage/app/env-snapshots` (20 terakhir, berisi rahasia). Tombol **Kembalikan** memulihkan key di atas saja.
+- Sesudah disimpan, cache konfigurasi dihapus dan queue worker diminta restart. Di server jalankan lagi `php artisan config:cache`.
+- Variabel lingkungan yang dipasang di server (bukan di `.env`) tetap menang atas isi file.
+
+**Bila sistem tidak bisa dibuka:** dari folder proyek di server,
+
+```bash
+php scripts/env-rollback.php           # daftar salinan
+php scripts/env-rollback.php latest    # pulihkan yang terakhir
+```
+
+Skrip ini tidak memuat Laravel, memulihkan seluruh file, menghapus cache konfigurasi, dan menyimpan isi yang rusak sebagai `sebelum-rollback-*.env`.
 
 ## Log aktivitas
 

@@ -22,6 +22,8 @@ class MenuSeeder extends Seeder
         'security' => ['settings', 'Keamanan', 'shield-check', 'settings.security', 1],
         'notifications' => ['settings', 'Notifikasi', 'mail', 'settings.notifications', 2],
         'maintenance' => ['settings', 'Maintenance', 'wrench', 'settings.maintenance', 3],
+        'backups' => ['settings', 'Backup', 'database-backup', 'settings.backups', 4],
+        'env' => ['settings', 'Environment', 'file-cog', 'settings.env', 5],
     ];
 
     /** Hak awal role contoh; Super Admin tidak butuh baris. */

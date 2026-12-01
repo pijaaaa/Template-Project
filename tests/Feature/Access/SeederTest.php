@@ -24,8 +24,8 @@ it('membuat role, menu, matriks, dan satu Super Admin aktif', function () {
 
     expect(Role::orderBy('id')->pluck('name')->all())->toBe(['Super Admin', 'Admin', 'User'])
         ->and(Role::where('is_superadmin', true)->pluck('name')->all())->toBe(['Super Admin'])
-        ->and(Menu::orderBy('id')->pluck('key')->all())->toBe(['dashboard', 'master', 'users', 'roles', 'menus', 'logs', 'sessions', 'settings', 'appearance', 'security', 'notifications', 'maintenance'])
-        ->and(Menu::where('is_system', true)->count())->toBe(12)
+        ->and(Menu::orderBy('id')->pluck('key')->all())->toBe(['dashboard', 'master', 'users', 'roles', 'menus', 'logs', 'sessions', 'settings', 'appearance', 'security', 'notifications', 'maintenance', 'backups', 'env'])
+        ->and(Menu::where('is_system', true)->count())->toBe(14)
         ->and(Menu::firstWhere('key', 'users')->parent->key)->toBe('master')
         ->and(Menu::firstWhere('key', 'master')->route)->toBeNull();
 
@@ -68,7 +68,7 @@ it('tidak menimpa perubahan saat dijalankan ulang', function () {
 
     $this->seed();
 
-    expect([Role::count(), Menu::count(), User::count()])->toBe([3, 12, 1])
+    expect([Role::count(), Menu::count(), User::count()])->toBe([3, 14, 1])
         ->and(Hash::check('password-baru-99', User::sole()->password))->toBeTrue()
         ->and(Menu::firstWhere('key', 'users')->only('name', 'sort_order'))->toBe(['name' => 'Pengguna', 'sort_order' => 9])
         ->and(matriks('Operator')['users'])->toBe(['view', 'create', 'update'])

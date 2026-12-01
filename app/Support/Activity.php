@@ -15,6 +15,12 @@ class Activity
 {
     public const MASK = '[disamarkan]';
 
+    /**
+     * Bagian "user:password" (atau token) pada skema://...@host, termasuk password berisi "@" atau "/".
+     * Titik dua yang diikuti angka dianggap port, jadi "@" di path sesudahnya tidak ikut.
+     */
+    public const URL_CREDENTIALS = '#(?<=://)(?:[^/\s:@]*:(?!\d+(?:/|$))\S*|[^/\s]*)(?=@)#';
+
     // Kolom `key` biasa (menu, pengaturan) tidak boleh cocok.
     private const SECRET = '/password|passwd|(^|_|\.)(pass|dsn)($|_|\.)|secret|token|recovery_codes|credential'
         .'|(api|app|access|auth|private|encryption)[_.-]?key|(database|redis|mail)[_.-]?url/i';
@@ -68,6 +74,9 @@ class Activity
                 $values[$key] = $value === null ? null : self::MASK;
             } elseif (is_array($value)) {
                 $values[$key] = self::mask($value);
+            } elseif (is_string($value) && str_contains($value, '://')) {
+                // Alamat berbentuk skema://user:password@host.
+                $values[$key] = preg_replace(self::URL_CREDENTIALS, self::MASK, $value);
             }
         }
 

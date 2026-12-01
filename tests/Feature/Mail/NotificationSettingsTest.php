@@ -35,13 +35,13 @@ class ContohNotifikasi extends ModuleNotification
 }
 
 it('menyalakan semua email tanpa pengaturan', function () {
-    expect(MailSettings::values())->toBe(['enabled' => true, 'modules' => ['account' => true, 'security' => true]]);
+    expect(MailSettings::values())->toBe(['enabled' => true, 'modules' => ['account' => true, 'security' => true, 'backup' => true]]);
 });
 
 it('memakai bawaan untuk nilai rusak', function (mixed $nilai) {
     Setting::put('mail', $nilai);
 
-    expect(MailSettings::values())->toBe(['enabled' => true, 'modules' => ['account' => true, 'security' => true]]);
+    expect(MailSettings::values())->toBe(['enabled' => true, 'modules' => ['account' => true, 'security' => true, 'backup' => true]]);
 })->with([
     'bukan array' => ['x'],
     'modul bukan array' => [['enabled' => 'tidak', 'modules' => 'x']],
@@ -110,7 +110,7 @@ it('menyimpan saklar, mengabaikan modul asing, dan mencatatnya', function () {
         ->set('enabled', false)->set('modules.account', false)->set('modules.hantu', true)
         ->call('save')->assertHasNoErrors()->assertDispatched('toast');
 
-    expect(Setting::get('mail'))->toEqual(['enabled' => false, 'modules' => ['account' => false, 'security' => true]])
+    expect(Setting::get('mail'))->toEqual(['enabled' => false, 'modules' => ['account' => false, 'security' => true, 'backup' => true]])
         ->and(ActivityLog::where('module', 'settings')->latest('id')->first()->subject_label)->toBe('mail');
 });
 
@@ -122,10 +122,10 @@ it('menolak nilai saklar yang bukan ya atau tidak', function (string $field) {
 })->with(['enabled', 'modules.account']);
 
 it('menampilkan modul yang baru didaftarkan', function () {
-    config(['notifications.modules.cadangan' => ['label' => 'Cadangan data', 'description' => 'Hasil cadangan.']]);
+    config(['notifications.modules.laporan' => ['label' => 'Laporan bulanan', 'description' => 'Saat laporan siap.']]);
     $this->actingAs(superAdmin());
 
-    Livewire::test(Notifications::class)->assertSee('Cadangan data')->assertSet('modules.cadangan', true);
+    Livewire::test(Notifications::class)->assertSee('Laporan bulanan')->assertSet('modules.laporan', true);
 });
 
 it('mengirim email uji ke alamat pelaku, paling banyak tiga kali semenit', function () {

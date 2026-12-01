@@ -1,7 +1,9 @@
 <?php
 
 use App\Models\Setting;
+use App\Services\DatabaseBackup;
 use App\Services\LoginLock;
+use App\Support\BackupSettings;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -54,6 +56,27 @@ Artisan::command('files:clean-temp', function () {
 })->purpose('Hapus unggahan sementara yang lebih dari satu jam');
 
 Schedule::command('files:clean-temp')->hourly();
+
+Artisan::command('backup:run {--scheduled : Dicatat sebagai backup terjadwal}', function (DatabaseBackup $service) {
+    $backup = $service->run($service->start($this->option('scheduled') ? 'schedule' : 'manual', null));
+
+    if ($backup->status !== 'success') {
+        $this->error("Backup gagal: $backup->error");
+
+        return 1;
+    }
+
+    $this->info("Backup selesai: $backup->filename");
+
+    return 0;
+})->purpose('Backup database menjadi .sql.gz');
+
+// Backup yang prosesnya mati tidak menunggu jadwal berikutnya untuk diberitahukan dan dibersihkan.
+Schedule::call(fn () => app(DatabaseBackup::class)->failStale())->name('backup:bersihkan')->hourly();
+
+// Diperiksa tiap menit agar jadwal yang diubah dari layar langsung berlaku.
+Schedule::command('backup:run --scheduled')->everyMinute()
+    ->when(fn () => BackupSettings::due(now()))->withoutOverlapping(60);
 
 Artisan::command('maintenance:off', function () {
     Setting::put('maintenance', false);
