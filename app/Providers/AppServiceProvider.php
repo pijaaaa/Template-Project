@@ -2,8 +2,17 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\RequireAccess;
+use App\Models\User;
+use App\Services\Access;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
+use Livewire\Livewire;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -12,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->scoped(Access::class);
     }
 
     /**
@@ -20,6 +29,12 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // Hak yang dihitung di dalam transaksi yang dibatalkan tidak boleh tertinggal di cache.
+        Event::listen(TransactionRolledBack::class, fn () => $this->app->make(Access::class)->flush());
+
+        Gate::define('access', fn (User $user, string $menu, string $action = 'view') => $user->hasAccess($menu, $action));
+        Livewire::addPersistentMiddleware([RequireAccess::class, EnsureUserIsActive::class, AuthenticateSession::class]);
+
         DevCommands::artisan('schedule:work', 'scheduler');
     }
 }

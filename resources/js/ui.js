@@ -38,14 +38,19 @@ window.ui = {
     toast: async (message, type = 'success') => {
         await load();
 
+        // Error tidak hilang sendiri: harus sempat dibaca, lalu ditutup lewat tombolnya.
+        const failed = type === 'error' || type === 'danger';
+
         Swal.fire({
             toast: true,
             position: 'top-end',
-            icon: type === 'danger' ? 'error' : type,
+            icon: failed ? 'error' : type,
             titleText: message,
             showConfirmButton: false,
-            timer: 4000,
-            timerProgressBar: true,
+            showCloseButton: failed,
+            closeButtonAriaLabel: 'Tutup',
+            timer: failed ? undefined : 4000,
+            timerProgressBar: ! failed,
             target: target(),
             didOpen: (popup) => {
                 popup.addEventListener('mouseenter', Swal.stopTimer);

@@ -10,6 +10,32 @@
             mode = clean(localStorage.getItem('theme'));
         } catch (error) {}
 
+        // User login: pilihan di akun mengalahkan pilihan di browser, dan disalin agar halaman login mengikutinya.
+        const account = () => document.querySelector('meta[name="theme-preference"]');
+        if (account()) {
+            mode = clean(account().content);
+            try {
+                localStorage.setItem('theme', mode);
+            } catch (error) {}
+        }
+
+        const saveToAccount = () => {
+            const meta = account();
+            if (! meta) return;
+
+            meta.content = mode;
+            // Kegagalan jaringan diabaikan: pilihan tetap berlaku di browser ini.
+            fetch(meta.dataset.url, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
+                },
+                body: JSON.stringify({ theme: mode }),
+            }).catch(() => {});
+        };
+
         const apply = () => {
             const dark = mode === 'dark' || (mode === 'system' && media.matches);
             document.documentElement.classList.toggle('dark', dark);
@@ -24,6 +50,8 @@
                     localStorage.setItem('theme', mode);
                 } catch (error) {}
                 apply();
+                saveToAccount();
+                window.dispatchEvent(new CustomEvent('theme-changed', { detail: mode }));
             },
         };
 

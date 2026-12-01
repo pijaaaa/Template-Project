@@ -14,6 +14,6 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // Super Admin dibuat di Fase 2.
+        $this->call([RoleSeeder::class, MenuSeeder::class, SuperAdminSeeder::class]);
     }
 }

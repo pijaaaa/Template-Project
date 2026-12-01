@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\User;
 use Illuminate\Foundation\Vite;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
@@ -16,7 +17,11 @@ class HalamanUji extends Component
     }
 }
 
-beforeEach(fn () => $this->withoutVite());
+beforeEach(function () {
+    $this->withoutVite();
+    $this->seed();
+    $this->actingAs(User::sole());
+});
 
 it('dashboard tampil dengan layout aplikasi', function () {
     $this->get('/')

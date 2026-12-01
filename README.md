@@ -33,6 +33,12 @@ Perintah ini berurutan:
 
 Aman dijalankan ulang: `.env` dan `APP_KEY` yang sudah ada tidak diubah. Perhatikan bahwa migrasi dijalankan dengan `--force`, jadi periksa isi `.env` sebelum menjalankannya di server yang menyimpan data penting.
 
+## Akun awal
+
+Seeder membuat satu Super Admin: `superadmin@template.test`. Passwordnya diambil dari `SEED_ADMIN_PASSWORD` di `.env`; jika kosong, password acak dibuat dan **dicetak sekali** di terminal saat `composer setup`. Super Admin hanya dibuat bila belum ada, jadi mengubah `SEED_ADMIN_PASSWORD` setelahnya tidak berpengaruh. Untuk database lokal yang datanya boleh hilang: isi variabel itu lalu jalankan `php artisan migrate:fresh --seed`.
+
+Role contoh: **Admin** (kelola user; lihat role dan menu) dan **User** (dashboard saja).
+
 ## Menjalankan aplikasi
 
 ```bash
@@ -49,6 +55,22 @@ Menjalankan empat proses sekaligus, lalu buka http://localhost:8000.
 | vite | `npm run dev` |
 
 Tekan `Ctrl+C` untuk menghentikan semuanya.
+
+## Menambah halaman yang dilindungi
+
+Contoh menu baru dengan kunci `laporan`:
+
+1. Tambahkan barisnya di `database/seeders/MenuSeeder.php` (`MENUS`, dan `GRANTS` bila role contoh perlu haknya), lalu jalankan `php artisan db:seed`.
+2. Daftarkan route di dalam grup `auth` pada `routes/web.php`:
+
+   ```php
+   Route::livewire('/laporan', Laporan\Index::class)->middleware('access:laporan,view')->name('laporan.index');
+   ```
+
+3. Di komponen Livewire pakai trait `ManagesMenu` dengan `private const MENU = 'laporan';`, dan panggil `$this->allow('create' | 'update' | 'delete')` di awal **setiap** method yang mengubah data. Tombol yang disembunyikan bukan pengaman.
+4. Di Blade: `@can('access', ['laporan', 'create'])`.
+
+Hak akses diatur di halaman Role (matriks) dan User (hak khusus). User hanya bisa mengelola orang dan role yang haknya tercakup haknya sendiri.
 
 ## Design system
 
@@ -75,7 +97,7 @@ Daftar berhalaman memakai `paginate()` di komponen Livewire (trait `WithPaginati
 | `x-ui.page-header` | `<x-ui.page-header title="Pengguna" description="Daftar akun" />` (slot opsional `actions`) |
 | `x-ui.empty-state` | `<x-ui.empty-state title="Belum ada data" icon="inbox" />` (slot opsional `action`) |
 | `x-ui.nav-item` | `<x-ui.nav-item :href="route('dashboard')" icon="layout-dashboard" :active="true">Dashboard</x-ui.nav-item>` |
-| `x-ui.theme-switcher` | `<x-ui.theme-switcher />` (sudah ada di kedua layout; jangan dipasang dua kali karena tidak saling sinkron) |
+| `x-ui.theme-switcher` | `<x-ui.theme-switcher />` (sudah ada di kedua layout; pilihan user yang login tersimpan di akunnya) |
 | `x-ui.modal` | `<x-ui.modal name="ubah" title="Ubah data">... <x-slot:footer><x-ui.button wire:click="save">Simpan</x-ui.button> </x-slot:footer> </x-ui.modal>` |
 
 Beri spasi atau baris baru sebelum tag penutup slot; teks yang menempel (`Isi</x-slot:actions>`) membuat Blade gagal menutup slot. Ikon memakai nama dari [Lucide](https://lucide.dev/icons).
@@ -99,6 +121,7 @@ Dari PHP:
 ```php
 $this->dispatch('close-modal', name: 'ubah');   // juga 'open-modal'
 $this->dispatch('toast', message: 'Tersimpan'); // type: success (bawaan), error, warning, info
+session()->flash('toast', 'Tersimpan');          // untuk halaman tujuan setelah redirect
 ```
 
 Pesan selalu ditampilkan sebagai teks, bukan HTML. Hanya satu popup tampil sekaligus: toast baru menutup konfirmasi yang masih terbuka (hasilnya `false`). Pindah halaman dengan `wire:navigate` juga menutup popup, jadi toast sebelum `redirect(..., navigate: true)` tidak ikut ke halaman tujuan. `window.ui` baru tersedia setelah script modul dimuat, jadi jangan memanggilnya dari script inline saat halaman diurai. Konfirmasi di browser bukan pengaman: aksi di server tetap harus memeriksa hak akses.

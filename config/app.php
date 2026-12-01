@@ -123,4 +123,7 @@ return [
         'store' => env('APP_MAINTENANCE_STORE', 'database'),
     ],
 
+    // Password Super Admin awal; kosong = dibuat acak dan dicetak sekali saat seeding.
+    'seed_admin_password' => env('SEED_ADMIN_PASSWORD'),
+
 ];

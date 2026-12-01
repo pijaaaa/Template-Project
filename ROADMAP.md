@@ -48,19 +48,21 @@ Dikerjakan satu orang (Firja). Requirement lengkap ada di `PRD.md`.
 Catatan review Fase 0: hilangkan peringatan build `fontaine` (`optimizedFallbacks: false`); `window.libs` baru ada setelah script modul dimuat.
 
 ## Fase 2: Login dasar, RBAC, master data
-- [ ] Migrasi dan seeder: users, roles, menus, hak akses; Super Admin awal
-- [ ] Login dan logout (Fortify), user nonaktif ditolak (FR-AUTH-1)
-- [ ] Layanan hak akses, Gate, middleware, override per user (FR-RBAC)
-- [ ] Sidebar dinamis dari tabel menu
-- [ ] CRUD user, role, menu; matriks hak akses (FR-MD-1..3)
-- [ ] Drag and drop urutan menu (FR-MD-4)
-- [ ] Profil: nama, password, mode tampilan tersimpan per user (FR-MD-5)
+- [x] Migrasi dan seeder: users, roles, menus, hak akses; Super Admin awal
+- [x] Login dan logout (Fortify), user nonaktif ditolak (FR-AUTH-1)
+- [x] Layanan hak akses, Gate, middleware, override per user (FR-RBAC)
+- [x] Sidebar dinamis dari tabel menu
+- [x] CRUD user, role, menu; matriks hak akses (FR-MD-1..3)
+- [x] Drag and drop urutan menu (FR-MD-4)
+- [x] Profil: nama, password, mode tampilan tersimpan per user (FR-MD-5)
 
 **Selesai jika:** test membuktikan akses tanpa hak ditolak (URL dan aksi Livewire), eskalasi hak ditolak, dan Super Admin terakhir tidak bisa dihapus.
 
 Catatan review Fase 0: `POST /login` sudah aktif; buat route bernama `login` (sekarang tamu mendapat error 500 di `user/confirmed-password-status`); `home` Fortify masih `/home`; `email` berbentuk array membuat `FortifyServiceProvider` error 500; tabel `passkeys` tidak dipakai; isi `validation.attributes` untuk tiap form; seeder menulis setting lewat `Setting::put()`.
 
 Catatan review Fase 1: pakai `validationAttributes()` agar pesan validasi tidak menampilkan `form.email`; pengalih tema belum sinkron antar instance dan antar tab (rapikan saat mode disimpan per user); menu dari database perlu `title` pada label yang terpotong; toast error hilang otomatis dan belum punya tombol tutup; konfirmasi di dalam modal: fokus, urutan modal bertumpuk, dan scroll latar belum ditangani; `simplePaginate()` belum punya tampilan.
+
+Catatan review Fase 2: dashboard `/` belum memakai `access:dashboard` (halamannya masih tanpa data; lindungi sebelum diisi data); key menu yang dibuat dari sistem bisa bentrok dengan key yang kelak ditambahkan seeder; `form.parent_id` berbentuk array dan `form.is_active` yang dihapus lewat manipulasi request menghasilkan error 500.
 
 ## Fase 3: Log aktivitas
 - [ ] Tabel `activity_logs` dan trait model sebelum/sesudah (FR-LOG-1, 2)

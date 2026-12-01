@@ -1,4 +1,4 @@
-<fieldset x-data="{ mode: window.theme.get() }" x-id="['theme']" {{ $attributes->class('flex min-w-0 gap-1 rounded-control border border-line p-0.5') }}>
+<fieldset x-data="{ mode: window.theme.get() }" x-id="['theme']" x-on:theme-changed.window="mode = $event.detail" {{ $attributes->class('flex min-w-0 gap-1 rounded-control border border-line p-0.5') }}>
     <legend class="sr-only">Tema</legend>
 
     @foreach (['light' => ['Terang', 'sun'], 'dark' => ['Gelap', 'moon'], 'system' => ['Ikuti sistem', 'monitor']] as $value => [$label, $icon])

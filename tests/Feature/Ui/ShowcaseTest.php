@@ -4,7 +4,10 @@ use App\Livewire\Showcase;
 use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 
-beforeEach(fn () => $this->withoutVite());
+beforeEach(function () {
+    $this->withoutVite();
+    $this->actingAs(superAdmin());
+});
 
 it('halaman komponen tampil di testing', function (string $url) {
     $this->get($url)->assertOk();
@@ -86,7 +89,8 @@ it('Livewire masih menyediakan hook yang dipakai ui.js', function () {
 it('halaman komponen memakai setiap komponen x-ui', function () {
     // theme-switcher sengaja hanya ada di layout: dua pengalih tidak saling sinkron.
     $source = File::get(resource_path('views/livewire/showcase.blade.php'))
-        .File::get(resource_path('views/layouts/app.blade.php'));
+        .File::get(resource_path('views/layouts/app.blade.php'))
+        .File::get(resource_path('views/partials/sidebar.blade.php'));
 
     $missing = collect(File::files(resource_path('views/components/ui')))
         ->map(fn ($file) => str_replace('.blade.php', '', $file->getFilename()))

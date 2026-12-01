@@ -1,9 +1,9 @@
 @php
-    // Menu statis; Fase 2 menggantinya dengan tabel menu.
-    $menu = [['label' => 'Dashboard', 'icon' => 'layout-dashboard', 'route' => 'dashboard']];
+    $menu = auth()->check() ? \App\Support\Navigation::for(auth()->user()) : [];
 
+    // Halaman contoh bukan bagian dari tabel menu: hanya ada saat pengembangan.
     if (app()->environment('local', 'testing') && Route::has('komponen')) {
-        $menu[] = ['label' => 'Komponen', 'icon' => 'blocks', 'route' => 'komponen'];
+        $menu[] = ['label' => 'Komponen', 'icon' => 'blocks', 'url' => route('komponen'), 'active' => request()->routeIs('komponen'), 'children' => []];
     }
 @endphp
 
@@ -27,9 +27,15 @@
 
     <nav aria-label="Menu utama" class="space-y-1">
         @foreach ($menu as $item)
-            <x-ui.nav-item :href="route($item['route'])" :icon="$item['icon']" :active="request()->routeIs($item['route'])">
-                {{ $item['label'] }}
-            </x-ui.nav-item>
+            @if ($item['children'] === [])
+                <x-ui.nav-item :href="$item['url']" :icon="$item['icon']" :active="$item['active']">{{ $item['label'] }}</x-ui.nav-item>
+            @else
+                <x-ui.nav-group :label="$item['label']" :icon="$item['icon']" :open="$item['active']">
+                    @foreach ($item['children'] as $child)
+                        <x-ui.nav-item :href="$child['url']" :icon="$child['icon']" :active="$child['active']">{{ $child['label'] }}</x-ui.nav-item>
+                    @endforeach
+                </x-ui.nav-group>
+            @endif
         @endforeach
     </nav>
 </aside>

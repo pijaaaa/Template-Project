@@ -2,20 +2,73 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Models\Concerns\FlushesAccess;
+use App\Services\Access;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'role_id', 'is_active', 'theme'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use FlushesAccess, HasFactory, Notifiable;
+
+    protected $attributes = ['is_active' => true, 'theme' => 'system'];
+
+    protected static function booted(): void
+    {
+        static::updating(function (User $user) {
+            if ($user->isDirty('role_id') || ($user->isDirty('is_active') && ! $user->is_active)) {
+                $user->protectLastSuperAdmin();
+            }
+        });
+
+        static::deleting(fn (User $user) => $user->protectLastSuperAdmin());
+    }
+
+    // Dalam transaksi agar kunci pemeriksaan Super Admin terakhir berlaku sampai perubahan tersimpan.
+    public function save(array $options = []): bool
+    {
+        return DB::transaction(fn () => parent::save($options));
+    }
+
+    public function delete(): ?bool
+    {
+        return DB::transaction(fn () => parent::delete());
+    }
+
+    public function hasAccess(string $menu, string $action = 'view'): bool
+    {
+        return app(Access::class)->can($this, $menu, $action);
+    }
+
+    /**
+     * Panggil setelah user mengganti passwordnya sendiri: tanpa ini AuthenticateSession
+     * masih menyimpan hash lama dan mengeluarkan sesi yang sedang dipakai.
+     */
+    public function keepCurrentSession(): void
+    {
+        session()->forget('password_hash_'.Auth::getDefaultDriver());
+    }
+
+    private function protectLastSuperAdmin(): void
+    {
+        if (app(Access::class)->isLastActiveSuperAdmin($this)) {
+            throw ValidationException::withMessages([
+                'user' => 'Super Admin aktif terakhir tidak bisa dihapus, dinonaktifkan, atau diganti rolenya.',
+            ]);
+        }
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -27,6 +80,17 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
+    }
+
+    public function role(): BelongsTo
+    {
+        return $this->belongsTo(Role::class);
+    }
+
+    public function permissionOverrides(): HasMany
+    {
+        return $this->hasMany(UserMenuPermission::class);
     }
 }
