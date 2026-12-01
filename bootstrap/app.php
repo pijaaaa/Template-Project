@@ -23,6 +23,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: BlockDuringMaintenance::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Token reset password tidak boleh tersimpan di sesi saat isian ditolak.
+        $exceptions->dontFlash(['token']);
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

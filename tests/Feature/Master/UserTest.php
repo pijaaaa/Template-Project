@@ -188,7 +188,7 @@ it('tetap login setelah mengganti password sendiri dari daftar user', function (
     $snapshot = snapshotLivewire('/users');
 
     $snapshot = kirimLivewire($snapshot, [['edit', [$saya->id]]])->assertOk()->json('components.0.snapshot');
-    kirimLivewire($snapshot, [['save', []]], ['form.password' => 'password-baru-123'])->assertOk();
+    kirimLivewire($snapshot, [['save', []]], ['form.password' => 'password-baru-123', 'currentPassword' => 'password'])->assertOk();
 
     expect(Hash::check('password-baru-123', $saya->fresh()->password))->toBeTrue();
     $this->get('/users')->assertOk();

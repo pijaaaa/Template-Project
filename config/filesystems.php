@@ -33,7 +33,8 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Isi disk ini hanya boleh keluar lewat route yang memeriksa hak (files.show).
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

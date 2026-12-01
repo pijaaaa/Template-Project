@@ -167,6 +167,7 @@ it('menandai backup terputus saat halaman dibuka agar bisa membuat yang baru', f
 
 it('menghapus baris beserta filenya, kecuali yang masih berjalan', function () {
     pemilik();
+    SensitiveAccess::confirm();
     $selesai = backupTersimpan();
     $berjalan = backupTersimpan('running', null);
 
@@ -181,6 +182,7 @@ it('menghapus baris beserta filenya, kecuali yang masih berjalan', function () {
 
 it('menyimpan jadwal dan retensi serta mencatatnya', function () {
     pemilik();
+    SensitiveAccess::confirm();
 
     Livewire::test(Backups::class)->set('schedule', 'daily')->set('time', '23:45')->set('keep', 3)
         ->call('saveSettings')->assertHasNoErrors()->assertDispatched('toast');
@@ -191,6 +193,7 @@ it('menyimpan jadwal dan retensi serta mencatatnya', function () {
 
 it('menolak pengaturan di luar batas', function (string $field, mixed $nilai) {
     pemilik();
+    SensitiveAccess::confirm();
 
     Livewire::test(Backups::class)->set($field, $nilai)->call('saveSettings')->assertHasErrors($field);
     expect(Setting::get('backup'))->toBeNull();

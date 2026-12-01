@@ -183,6 +183,14 @@ it('memeriksa scheduler hidup', function () {
     expect(statusPeriksa('scheduler', 'staging'))->toBe('fail');
 });
 
+it('menyebut CACHE_STORE bila cache tidak menyimpan detak', function (string $key) {
+    config(['queue.default' => 'database', 'cache.default' => 'array']);
+    expect(hasilPeriksa($key)['fix'])->toContain('CACHE_STORE');
+
+    config(['cache.default' => 'database']);
+    expect(hasilPeriksa($key)['fix'])->not->toContain('CACHE_STORE');
+})->with(['scheduler', 'queue']);
+
 it('memeriksa queue worker hidup', function () {
     config(['queue.default' => 'database']);
     expect(statusPeriksa('queue'))->toBe('fail');

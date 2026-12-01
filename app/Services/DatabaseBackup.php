@@ -99,7 +99,8 @@ class DatabaseBackup
     {
         foreach (['success', 'failed'] as $status) {
             Backup::where('status', $status)->orderByDesc('created_at')->orderByDesc('id')->get()
-                ->slice($keep)->each(fn (Backup $backup) => $this->delete($backup));
+                // Satu file yang macet (misalnya sedang diunduh) tidak menghentikan sisanya; dicoba lagi lain kali.
+                ->slice($keep)->each(fn (Backup $backup) => rescue(fn () => $this->delete($backup)));
         }
     }
 
@@ -119,6 +120,8 @@ class DatabaseBackup
     {
         $program = Arr::wrap(config('backup.mysqldump'));
         $database = $this->connection();
+        // mysqldump membaca nama berawalan "-" sebagai opsi.
+        throw_if(str_starts_with((string) $database['database'], '-'), RuntimeException::class, 'Nama database tidak boleh diawali tanda hubung.');
 
         if (str_contains($program[0], '/') || str_contains($program[0], '\\')) {
             throw_unless(is_file($program[0]), RuntimeException::class, 'Program mysqldump tidak ditemukan. Atur MYSQLDUMP_PATH di .env.');

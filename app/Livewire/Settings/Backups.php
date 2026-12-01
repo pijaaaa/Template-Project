@@ -57,6 +57,7 @@ class Backups extends Component
     public function delete(int $id, DatabaseBackup $service): void
     {
         $this->allow('delete');
+        $this->requireConfirmedPassword();
         $backup = Backup::findOrFail($id);
 
         if ($backup->status === 'running') {
@@ -79,6 +80,7 @@ class Backups extends Component
     public function saveSettings(): void
     {
         $this->allow('update');
+        $this->requireConfirmedPassword();
         [$min, $max] = BackupSettings::KEEP;
 
         $data = $this->validate([

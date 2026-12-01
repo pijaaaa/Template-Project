@@ -25,6 +25,10 @@ class BackupDownloadController extends Controller
 
         Activity::record('download', "Mengunduh backup $row->filename", $row, module: 'backups');
 
-        return response()->download($row->path(), $row->filename, ['Content-Type' => 'application/gzip', 'X-Content-Type-Options' => 'nosniff']);
+        $response = response()->download($row->path(), $row->filename, ['Content-Type' => 'application/gzip', 'X-Content-Type-Options' => 'nosniff']);
+        // Bawaan balasan file adalah "public": dump database tidak boleh disimpan proxy atau browser.
+        $response->headers->set('Cache-Control', 'no-store, private');
+
+        return $response;
     }
 }

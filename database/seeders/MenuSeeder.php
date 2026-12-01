@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 class MenuSeeder extends Seeder
 {
     /** Menu bawaan: key => [induk, nama, ikon, route, urutan]. Proyek turunan menambah barisnya di sini. */
-    private const MENUS = [
+    public const MENUS = [
         'dashboard' => [null, 'Dashboard', 'layout-dashboard', 'dashboard', 0],
         'master' => [null, 'Master data', 'database', null, 1],
         'users' => ['master', 'User', 'users', 'users.index', 0],

@@ -54,8 +54,9 @@ class CountTwoFactorAttempt
     private function reject(Request $request, User $user, string $message, string $reason): Response
     {
         $request->session()->forget(['login.id', 'login.remember']);
-        Activity::record('login_failed', "Login ditolak, $reason: $user->email", module: 'auth', actor: $user);
-        LoginHistory::record('failed', $user->email, $user);
+        // Penolakan tetap sampai ke user walau pencatatannya gagal.
+        rescue(fn () => Activity::record('login_failed', "Login ditolak, $reason: $user->email", module: 'auth', actor: $user));
+        rescue(fn () => LoginHistory::record('failed', $user->email, $user));
 
         return redirect()->route('login')->withErrors(['email' => $message]);
     }

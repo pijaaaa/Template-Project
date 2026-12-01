@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\LimitsPasswordTries;
 use App\Notifications\PasswordChanged;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -10,6 +11,8 @@ use Livewire\Component;
 #[Title('Profil')]
 class Profile extends Component
 {
+    use LimitsPasswordTries;
+
     public string $name = '';
 
     public string $current_password = '';
@@ -34,10 +37,8 @@ class Profile extends Component
 
     public function savePassword(): void
     {
-        $data = $this->validate([
-            'current_password' => ['required', 'string', 'current_password'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ]);
+        $this->checkCurrentPassword('current_password');
+        $data = $this->validate(['password' => ['required', 'string', 'min:8', 'confirmed']]);
 
         auth()->user()->update(['password' => $data['password']]);
         auth()->user()->keepCurrentSession();

@@ -139,7 +139,7 @@ class GoLive
     {
         return Heartbeat::alive('scheduler')
             ? $this->pass('Detak terakhir '.$this->lastSeen('scheduler').'.')
-            : $this->fail('Tidak ada detak dalam '.Heartbeat::MINUTES.' menit terakhir (terakhir: '.$this->lastSeen('scheduler').').', 'Pasang cron "php artisan schedule:run" tiap menit (lokal: php artisan schedule:work).');
+            : $this->fail('Tidak ada detak dalam '.Heartbeat::MINUTES.' menit terakhir (terakhir: '.$this->lastSeen('scheduler').').', $this->heartbeatFix('Pasang cron "php artisan schedule:run" tiap menit (lokal: php artisan schedule:work).'));
     }
 
     private function queueCheck(): array
@@ -160,7 +160,7 @@ class GoLive
             return $this->unchecked('Belum ada detak baru, sementara backup sedang berjalan.', 'Periksa ulang setelah backup selesai.');
         }
 
-        return $this->fail('Tidak ada detak dalam '.Heartbeat::MINUTES.' menit terakhir (terakhir: '.$this->lastSeen('queue').').', 'Jalankan php artisan queue:work (di server lewat Supervisor atau layanan sejenis); detaknya dikirim oleh scheduler.');
+        return $this->fail('Tidak ada detak dalam '.Heartbeat::MINUTES.' menit terakhir (terakhir: '.$this->lastSeen('queue').').', $this->heartbeatFix('Jalankan php artisan queue:work (di server lewat Supervisor atau layanan sejenis); detaknya dikirim oleh scheduler.'));
     }
 
     private function backupCheck(): array
@@ -329,6 +329,15 @@ class GoLive
     private function lastSeen(string $name): string
     {
         return Heartbeat::lastSeen($name)?->format('d-m-Y H:i') ?? 'belum pernah';
+    }
+
+    private function heartbeatFix(string $default): string
+    {
+        $store = config('cache.default');
+
+        return in_array(config("cache.stores.$store.driver"), ['array', 'null'], true)
+            ? "CACHE_STORE=$store tidak menyimpan detak antar proses: isi CACHE_STORE=database."
+            : $default;
     }
 
     private function pass(string $message): array

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Users;
 
+use App\Livewire\Concerns\LimitsPasswordTries;
 use App\Livewire\Concerns\ManagesMenu;
 use App\Models\Menu;
 use App\Models\Role;
@@ -10,6 +11,7 @@ use App\Notifications\AccountCreated;
 use App\Notifications\PasswordChanged;
 use App\Services\Access;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
@@ -21,7 +23,7 @@ use Livewire\WithPagination;
 #[Title('User')]
 class Index extends Component
 {
-    use ManagesMenu, WithPagination;
+    use LimitsPasswordTries, ManagesMenu, WithPagination;
 
     private const MENU = 'users';
 
@@ -33,6 +35,9 @@ class Index extends Component
     public string $search = '';
 
     public array $form = self::EMPTY;
+
+    // Hanya untuk mengubah email atau password akun sendiri.
+    public $currentPassword = '';
 
     #[Locked]
     public ?int $editingId = null;
@@ -51,7 +56,7 @@ class Index extends Component
     public function create(): void
     {
         $this->allow('create');
-        $this->reset('form', 'editingId');
+        $this->reset('form', 'editingId', 'currentPassword');
         $this->resetValidation();
         $this->dispatch('open-modal', name: 'user-form');
     }
@@ -63,6 +68,7 @@ class Index extends Component
 
         $this->editingId = $user->id;
         $this->form = [...$user->only('name', 'email', 'role_id', 'is_active'), 'password' => ''];
+        $this->reset('currentPassword');
         $this->resetValidation();
         $this->dispatch('open-modal', name: 'user-form');
     }
@@ -93,6 +99,15 @@ class Index extends Component
 
         if (blank($data['password'])) {
             unset($data['password']);
+        }
+
+        // Tanpa ini sesi yang dibajak bisa mengambil alih akunnya lewat halaman ini.
+        if ($self && (isset($data['password']) || Str::lower($data['email']) !== Str::lower($user->email))) {
+            try {
+                $this->checkCurrentPassword('currentPassword');
+            } finally {
+                $this->reset('currentPassword');
+            }
         }
 
         // Diri sendiri: ubah instance milik guard agar sesi ini memakai password terbaru.

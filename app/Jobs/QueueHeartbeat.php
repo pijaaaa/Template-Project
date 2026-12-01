@@ -14,8 +14,8 @@ class QueueHeartbeat implements ShouldBeUnique, ShouldQueue
 
     public int $tries = 1;
 
-    // Selama worker mati yang menunggu cukup satu; kunci yang tertinggal lepas sendiri.
-    public int $uniqueFor = 600;
+    // Selama worker mati yang menunggu paling banyak satu per jam; kunci job yang hilang lepas sendiri.
+    public int $uniqueFor = 3600;
 
     public function handle(): void
     {

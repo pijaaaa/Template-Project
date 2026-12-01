@@ -96,6 +96,8 @@ Catatan review Fase 4: unduhan di atas 2 MB sempat menulis salinan polos ke fold
 
 **Selesai jika:** akun terkunci setelah batas dan terbuka setelah waktunya; login dengan Google Authenticator di ponsel berhasil; halaman sesi menampilkan browser, OS, IP, sesi aktif, dan gagal login.
 
+Catatan review Fase 9: sebagian catatan fase sebelumnya sudah diperbaiki; yang tersisa dan diterima ditulis di README bagian "Batasan yang diketahui".
+
 Catatan review Fase 8: selama worker mati, satu job pemeriksaan bertambah tiap 10 menit di antrean (kunci unik kedaluwarsa; naikkan `uniqueFor` bila mengganggu); dengan `CACHE_STORE=array` atau `null` detak selalu gagal dengan petunjuk yang tidak menyebut cache; pemeriksaan storage hanya mewakili user web, bukan user worker atau cron; pemeriksaan HTTPS hanya membaca `APP_URL`; setiap aksi di halaman Go-live menjalankan ulang semua pemeriksaan (sekitar 2 detik di lokal).
 
 Catatan review Fase 7: backup lama yang gagal dihapus saat retensi (misalnya sedang diunduh) membuat `backup:run` error dan email hasilnya tidak terkirim (bungkus tiap hapus dengan `rescue`); `DB_DATABASE` berawalan `-` diteruskan ke `mysqldump` sebagai opsi (tambahkan `--` atau tolak di validasi); snapshot `.env` belum ditulis lewat file sementara dan salinan `sebelum-rollback-*.env` tidak pernah dibersihkan; sebagian test halaman Environment menjalankan `config:clear` sungguhan; bila pengembalian `.env` sesudah pemeriksaan gagal juga gagal, pesannya tidak menyebut skrip darurat; menghapus backup dan mengubah retensi tidak meminta password.
@@ -130,10 +132,10 @@ Catatan review Fase 0: route captcha bawaan belum dibatasi (throttle) dan `/capt
 **Selesai jika:** di lingkungan lokal, item yang memang belum siap tampil gagal dengan petunjuk perbaikan.
 
 ## Fase 9: Pengerasan dan dokumentasi
-- [ ] Tinjauan keamanan: otorisasi tiap aksi, unggahan, editor `.env`, log
-- [ ] Uji semua 20 poin brief satu per satu
-- [ ] Cek responsif, aksesibilitas, dan mode gelap di semua halaman
-- [ ] README: instalasi, memulai proyek baru, menambah modul, restore, kunci enkripsi
+- [x] Tinjauan keamanan: otorisasi tiap aksi, unggahan, editor `.env`, log
+- [x] Uji semua 20 poin brief satu per satu (hasil di `docs/uji-brief.md`; captcha dijawab benar dan scan QR dari ponsel masih tugas manual)
+- [x] Cek responsif, aksesibilitas, dan mode gelap di semua halaman
+- [x] README: instalasi, memulai proyek baru, menambah modul, restore, kunci enkripsi
 
 **Selesai jika:** orang lain bisa memasang template dari README dan menambah satu modul contoh tanpa bertanya.
 

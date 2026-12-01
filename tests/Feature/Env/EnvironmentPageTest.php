@@ -242,7 +242,8 @@ it('menguji SMTP dengan isian tanpa menyimpannya', function () {
     $awal = berkasEnv();
 
     halamanEnv()->call('testMail')->assertDispatched('toast', type: 'success');
-    halamanEnv()->set('form.MAIL_MAILER', 'smtp')->set('form.MAIL_PORT', '1')->call('testMail')
+    // Port berubah, jadi password diketik ulang.
+    kirimIsian(halamanEnv(), 'testMail', ['form.MAIL_MAILER' => 'smtp', 'form.MAIL_PORT' => '1', 'form.MAIL_PASSWORD' => 'sandi-surat-rahasia'])
         ->assertDispatched('toast', type: 'error')->assertDontSee('stream_socket_client');
 
     expect(berkasEnv())->toBe($awal);

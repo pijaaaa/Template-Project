@@ -81,6 +81,9 @@
             <x-ui.input wire:model="form.email" type="email" label="Email" autocomplete="off" required />
             <x-ui.input wire:model="form.password" type="password" label="Password" autocomplete="new-password"
                 :hint="$editingId ? 'Kosongkan jika tidak diganti.' : 'Minimal 8 karakter.'" />
+            @if ($editingId === auth()->id())
+                <x-ui.input wire:model="currentPassword" type="password" label="Password saat ini" hint="Diperlukan untuk mengubah email atau password akun sendiri." autocomplete="current-password" />
+            @endif
             <x-ui.select wire:model="form.role_id" label="Role" placeholder="Pilih role" :options="$roles" required />
             <x-ui.toggle wire:model="form.is_active" label="Akun aktif" />
         </form>

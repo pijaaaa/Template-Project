@@ -27,8 +27,7 @@ class RecordAuthActivity
         }
 
         if ($event instanceof TwoFactorAuthenticationFailed) {
-            Activity::record('login_failed', "Kode 2FA salah: {$event->user->email}", module: 'auth', actor: $event->user);
-            LoginHistory::record('failed', $event->user->email, $event->user);
+            $this->write('login_failed', "Kode 2FA salah: {$event->user->email}", 'failed', $event->user->email, $event->user);
             $this->warnIfLocked($event->user);
 
             return;
@@ -40,8 +39,7 @@ class RecordAuthActivity
             $email = is_string($email) ? $email : '';
 
             $user = User::findByEmail($email);
-            Activity::record('login_failed', "Login gagal untuk $email", module: 'auth', actor: $user);
-            LoginHistory::record('failed', $email, $user);
+            $this->write('login_failed', "Login gagal untuk $email", 'failed', $email, $user);
 
             if ($user) {
                 $this->warnIfLocked($user);
@@ -53,8 +51,7 @@ class RecordAuthActivity
         if ($event->user instanceof User) {
             $action = $event instanceof Login ? 'login' : 'logout';
 
-            Activity::record($action, "{$event->user->name} $action", module: 'auth', actor: $event->user);
-            LoginHistory::record($event instanceof Login ? 'success' : 'logout', $event->user->email, $event->user);
+            $this->write($action, "{$event->user->name} $action", $event instanceof Login ? 'success' : 'logout', $event->user->email, $event->user);
 
             // Hanya login yang percobaannya dihitung. Cookie "ingat saya" juga memancarkan Login,
             // dan tanpa batasan ini bisa dipakai berulang untuk menguras hitungan gagal.
@@ -62,6 +59,13 @@ class RecordAuthActivity
                 app(LoginLock::class)->succeed($event->user->email, (string) request()->ip());
             }
         }
+    }
+
+    // Pencatatan yang gagal dilaporkan, tidak menggagalkan login atau melewati hitungan kunci.
+    private function write(string $action, string $description, string $history, string $email, ?User $user): void
+    {
+        rescue(fn () => Activity::record($action, $description, module: 'auth', actor: $user));
+        rescue(fn () => LoginHistory::record($history, $email, $user));
     }
 
     /**

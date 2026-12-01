@@ -35,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(TransactionRolledBack::class, fn () => $this->app->make(Access::class)->flush());
 
         Gate::define('access', fn (User $user, string $menu, string $action = 'view') => $user->hasAccess($menu, $action));
+        // Komponen kelas di app/Livewire: komponen satu file di folder view tidak terjangkau test penjaga hak.
+        config(['livewire.make_command.type' => 'class']);
         Livewire::addPersistentMiddleware([RequireAccess::class, EnsureUserIsActive::class, AuthenticateSession::class, RequireTwoFactor::class]);
 
         Brand::apply();

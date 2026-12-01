@@ -158,7 +158,8 @@ class Index extends Component
 
     private function uniqueKey(string $name): string
     {
-        $base = Str::slug($name) ?: 'menu';
+        // Berawalan agar tidak bentrok dengan key menu bawaan yang kelak ditambahkan seeder.
+        $base = 'kustom-'.(Str::slug($name) ?: 'menu');
 
         for ($key = $base, $number = 2; Menu::where('key', $key)->exists(); $number++) {
             $key = "$base-$number";

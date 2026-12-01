@@ -111,8 +111,9 @@ class FortifyServiceProvider extends ServiceProvider
     // Event Failed tidak terpancar bila callback melempar exception, jadi dicatat di sini.
     private function reject(string $message, string $description, string $email, ?User $user): never
     {
-        Activity::record('login_failed', $description, module: 'auth', actor: $user);
-        LoginHistory::record('failed', $email, $user);
+        // Penolakan tetap sampai ke user walau pencatatannya gagal.
+        rescue(fn () => Activity::record('login_failed', $description, module: 'auth', actor: $user));
+        rescue(fn () => LoginHistory::record('failed', $email, $user));
 
         throw ValidationException::withMessages([Fortify::username() => $message]);
     }

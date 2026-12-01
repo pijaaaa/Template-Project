@@ -224,7 +224,9 @@ class FileVault
     private function key(string $purpose): string
     {
         $path = config('files.key_path');
-        $key = is_file($path) ? base64_decode(trim((string) file_get_contents($path)), true) : false;
+        // @: file yang ada tetapi tidak boleh dibaca menjadi VaultException, bukan error PHP.
+        $content = is_file($path) ? @file_get_contents($path) : false;
+        $key = $content === false ? false : base64_decode(trim($content), true);
 
         if ($key === false || strlen($key) !== 32) {
             throw new VaultException('Kunci enkripsi file tidak tersedia atau rusak. Jalankan php artisan files:key, atau pulihkan dari cadangan.');

@@ -1,23 +1,56 @@
 # Template Dasar Laravel 13
 
-Template aplikasi yang bisa dipakai ulang, dengan tampilan berbahasa Indonesia. Requirement ada di `PRD.md`, urutan pengerjaan di `ROADMAP.md`.
+Template aplikasi yang bisa dipakai ulang, dengan tampilan berbahasa Indonesia. Requirement ada di `PRD.md`, urutan pengerjaan di `ROADMAP.md`, hasil uji di `docs/uji-brief.md`.
+
+Proyek baru: mulai dari **Memulai proyek baru**. Fitur baru: **Menambah modul**.
 
 ## Prasyarat
 
 | Perangkat | Keterangan |
 |---|---|
-| PHP 8.3 | ekstensi `gd` dan `zip` aktif |
+| PHP 8.3 | ekstensi `gd`, `zip`, `sodium`, `pdo_mysql`, `mbstring` aktif |
 | Composer 2 | |
 | Node.js 22.12 atau lebih baru | beserta npm |
 | MySQL 8.4 | `127.0.0.1:3306`, user `root` tanpa password (bawaan Laragon) |
 | Mailpit | SMTP di port 1025, kotak masuk di http://localhost:8025 |
 | `mysqldump` | untuk backup dan test; isi `MYSQLDUMP_PATH` di `.env` bila tidak ada di PATH |
 
-MySQL harus sudah berjalan sebelum setup. Mailpit dijalankan terpisah dan baru dibutuhkan saat aplikasi mengirim email. Jika akun MySQL berbeda, salin `.env.example` menjadi `.env`, ubah `DB_USERNAME` dan `DB_PASSWORD`, lalu jalankan setup.
+MySQL harus sudah berjalan sebelum setup. Mailpit dijalankan terpisah dan baru dibutuhkan saat aplikasi mengirim email.
 
 Semua perintah di bawah dijalankan dari folder proyek.
 
+## Memulai proyek baru
+
+Contoh proyek baru bernama `inventaris`.
+
+1. Salin template tanpa riwayat gitnya:
+
+   ```bash
+   git clone https://github.com/pijaaaa/Template-Project.git inventaris
+   cd inventaris
+   ```
+
+   Hapus folder `.git` (PowerShell: `Remove-Item -Recurse -Force .git`, Linux: `rm -rf .git`), lalu `git init`.
+
+2. Ganti nama. Nama database test **wajib** berakhiran `_test`.
+
+   | File | Yang diubah |
+   |---|---|
+   | `.env.example` | `APP_NAME=Inventaris` (pakai tanda kutip bila ada spasi), `DB_DATABASE=inventaris` |
+   | `phpunit.xml` | nilai `DB_DATABASE` menjadi `inventaris_test` |
+   | `routes/console.php` | nama database pada command `db:create-test` (dua tempat dalam command itu) menjadi `inventaris_test` |
+   | `tests/Feature/FoundationTest.php` | nama database yang diharapkan menjadi `inventaris_test` |
+   | `composer.json` | `name`, misalnya `perusahaan/inventaris`. Sesudah `composer setup`, hilangkan peringatan "lock file is not up to date" dengan `composer update --lock` |
+
+3. Lanjutkan ke **Instalasi**. Proyek baru membuat kunci enkripsinya sendiri; jangan menyalin `storage/app/keys` dari proyek lain.
+
 ## Instalasi
+
+Sebelum setup pertama, salin `.env.example` menjadi `.env` (PowerShell dan Linux: `cp .env.example .env`), lalu isi:
+
+- `SEED_ADMIN_PASSWORD`: password Super Admin awal (kosong berarti dibuat acak dan dicetak sekali);
+- `MYSQLDUMP_PATH`: bila `mysqldump` tidak ada di PATH (dibutuhkan backup dan `composer test`);
+- `DB_USERNAME` dan `DB_PASSWORD`: bila berbeda dari bawaan.
 
 ```bash
 composer setup
@@ -32,7 +65,7 @@ Perintah ini berurutan:
 5. membuat database test;
 6. memasang paket JavaScript dan membangun aset.
 
-Aman dijalankan ulang: `.env` dan `APP_KEY` yang sudah ada tidak diubah. Perhatikan bahwa migrasi dijalankan dengan `--force`, jadi periksa isi `.env` sebelum menjalankannya di server yang menyimpan data penting.
+Di Windows bisa muncul pesan `ERROR: Invalid syntax. Value expected for '-r'`; abaikan. Aman dijalankan ulang: `.env` dan `APP_KEY` yang sudah ada tidak diubah. Perhatikan bahwa migrasi dijalankan dengan `--force`, jadi periksa isi `.env` sebelum menjalankannya di server yang menyimpan data penting.
 
 ## Akun awal
 
@@ -57,21 +90,202 @@ Menjalankan empat proses sekaligus, lalu buka http://localhost:8000.
 
 Tekan `Ctrl+C` untuk menghentikan semuanya.
 
-## Menambah halaman yang dilindungi
+## Menambah modul
 
-Contoh menu baru dengan kunci `laporan`:
+Contoh lengkap modul **Catatan** (kunci menu `notes`, alamat `/catatan`). Ganti nama-namanya sesuai modulmu. Kunci menu bawaan dari seeder bebas; menu yang dibuat dari layar selalu berawalan `kustom-` sehingga tidak bentrok.
 
-1. Tambahkan barisnya di `database/seeders/MenuSeeder.php` (`MENUS`, dan `GRANTS` bila role contoh perlu haknya), lalu jalankan `php artisan db:seed`.
-2. Daftarkan route di dalam grup `auth` pada `routes/web.php`:
+**1. Migrasi.** Jalankan `php artisan make:migration create_notes_table`, lalu isi method `up()`:
 
-   ```php
-   Route::livewire('/laporan', Laporan\Index::class)->middleware('access:laporan,view')->name('laporan.index');
-   ```
+```php
+Schema::create('notes', function (Blueprint $table) {
+    $table->id();
+    $table->string('title', 100);
+    $table->text('body')->nullable();
+    $table->timestamps();
+});
+```
 
-3. Di komponen Livewire pakai trait `ManagesMenu` dengan `private const MENU = 'laporan';`, dan panggil `$this->allow('create' | 'update' | 'delete')` di awal **setiap** method yang mengubah data. Tombol yang disembunyikan bukan pengaman.
-4. Di Blade: `@can('access', ['laporan', 'create'])`.
+**2. Model** `app/Models/Note.php`. Trait `LogsActivity` membuat tambah, ubah, dan hapus tercatat di log.
 
-Hak akses diatur di halaman Role (matriks) dan User (hak khusus). User hanya bisa mengelola orang dan role yang haknya tercakup haknya sendiri.
+```php
+<?php
+
+namespace App\Models;
+
+use App\Models\Concerns\LogsActivity;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+
+#[Fillable(['title', 'body'])]
+class Note extends Model
+{
+    use LogsActivity;
+
+    public function activityModule(): string
+    {
+        return 'notes'; // kunci menu
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->title;
+    }
+}
+```
+
+**3. Menu.** Di `database/seeders/MenuSeeder.php` tambahkan satu baris pada `MENUS` (induk, nama, ikon [Lucide](https://lucide.dev/icons), nama route, urutan):
+
+```php
+'notes' => [null, 'Catatan', 'notebook-pen', 'notes.index', 2],
+```
+
+dan, bila role contoh perlu haknya, di `GRANTS` pada `'Admin'` (hanya diterapkan saat menu pertama kali dibuat; sesudahnya atur di halaman Role):
+
+```php
+'notes' => ['view', 'create', 'update', 'delete'],
+```
+
+**4. Route.** Di `routes/web.php` tambahkan `use App\Livewire\Notes;` di atas, lalu di dalam grup yang memuat `LogPageView`:
+
+```php
+Route::livewire('/catatan', Notes\Index::class)->middleware('access:notes,view')->name('notes.index');
+```
+
+**5. Komponen** `app/Livewire/Notes/Index.php`. Panggil `$this->allow(...)` di awal **setiap** method yang mengubah data: tombol yang disembunyikan bukan pengaman, dan test `ActionGuardTest` gagal bila ada yang terlewat.
+
+```php
+<?php
+
+namespace App\Livewire\Notes;
+
+use App\Livewire\Concerns\ManagesMenu;
+use App\Models\Note;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Title('Catatan')]
+class Index extends Component
+{
+    use ManagesMenu, WithPagination;
+
+    private const MENU = 'notes';
+
+    public string $title = '';
+
+    public string $body = '';
+
+    public function save(): void
+    {
+        $this->allow('create');
+
+        Note::create($this->validate([
+            'title' => ['required', 'string', 'max:100'],
+            'body' => ['nullable', 'string', 'max:2000'],
+        ]));
+
+        $this->reset('title', 'body');
+        $this->resetPage();
+        $this->dispatch('toast', message: 'Catatan disimpan.');
+    }
+
+    public function delete(int $id): void
+    {
+        $this->allow('delete');
+        Note::findOrFail($id)->delete();
+        $this->dispatch('toast', message: 'Catatan dihapus.');
+    }
+
+    public function validationAttributes(): array
+    {
+        return ['title' => 'judul', 'body' => 'isi'];
+    }
+
+    public function render()
+    {
+        return view('livewire.notes.index', ['notes' => Note::latest('id')->paginate(10)]);
+    }
+}
+```
+
+**6. Tampilan** `resources/views/livewire/notes/index.blade.php`:
+
+```blade
+<div class="max-w-3xl space-y-6">
+    <x-ui.page-header title="Catatan" description="Contoh modul." />
+
+    @can('access', ['notes', 'create'])
+        <x-ui.card title="Catatan baru">
+            <form wire:submit="save" class="space-y-4">
+                <x-ui.input wire:model="title" label="Judul" required />
+                <x-ui.textarea wire:model="body" label="Isi" />
+                <x-ui.button type="submit">Simpan</x-ui.button>
+            </form>
+        </x-ui.card>
+    @endcan
+
+    @if ($notes->isEmpty())
+        <x-ui.empty-state title="Belum ada catatan" icon="notebook-pen" />
+    @else
+        <x-ui.table label="Daftar catatan">
+            <x-slot:head>
+                <th scope="col">Judul</th>
+                <th scope="col"><span class="sr-only">Aksi</span></th>
+            </x-slot:head>
+
+            @foreach ($notes as $note)
+                <tr wire:key="note-{{ $note->id }}">
+                    <td class="wrap-anywhere">{{ $note->title }}</td>
+                    <td class="text-right">
+                        @can('access', ['notes', 'delete'])
+                            <x-ui.button variant="ghost" size="sm" data-name="{{ $note->title }}" aria-label="Hapus {{ $note->title }}"
+                                x-on:click="if (await ui.confirm({ title: 'Hapus catatan?', text: $el.dataset.name, confirmText: 'Hapus', danger: true })) $wire.delete({{ $note->id }})">Hapus</x-ui.button>
+                        @endcan
+                    </td>
+                </tr>
+            @endforeach
+        </x-ui.table>
+
+        {{ $notes->links() }}
+    @endif
+</div>
+```
+
+**7. Test** `tests/Feature/NotesTest.php`:
+
+```php
+<?php
+
+use App\Livewire\Notes\Index;
+use App\Models\Note;
+use Livewire\Livewire;
+
+beforeEach(fn () => $this->withoutVite());
+
+it('menyimpan dan menghapus catatan', function () {
+    $this->actingAs(userDengan(['notes' => ['view', 'create', 'delete']]));
+
+    Livewire::test(Index::class)->set('title', 'Rapat')->call('save')->assertHasNoErrors();
+    Livewire::test(Index::class)->assertSee('Rapat')->call('delete', Note::sole()->id);
+
+    expect(Note::count())->toBe(0);
+});
+```
+
+**8. Pasang dan periksa:**
+
+```bash
+php artisan migrate
+php artisan db:seed --class=MenuSeeder
+npm run build
+composer test
+```
+
+Menu muncul untuk Super Admin dan role yang diberi hak. Hak diatur di halaman Role (matriks) dan User (hak khusus); user hanya bisa mengelola orang dan role yang haknya tercakup haknya sendiri.
+
+- Halaman yang harus selalu hanya Super Admin: tambahkan trait `SuperAdminOnly`, lalu daftarkan di `HALAMAN_SUPER_ADMIN` pada `tests/Feature/Security/ActionGuardTest.php`.
+- Method yang hanya membaca (membuka rincian) didaftarkan di `HANYA_MEMBACA` pada test yang sama.
+- Route tanpa login atau tanpa `access:` harus ditulis di `tests/Feature/Security/RouteGuardTest.php` beserta alasannya.
 
 ## Keamanan login
 
@@ -130,7 +344,7 @@ Ini berbeda dari `php artisan down` milik Laravel, yang menutup seluruh aplikasi
 
 ## Backup database
 
-**Pengaturan > Backup** (selalu hanya Super Admin): buat, unduh, dan hapus backup, atur jadwal (mati, harian, atau mingguan tiap Senin) dan jumlah yang disimpan. Mengunduh meminta password lagi.
+**Pengaturan > Backup** (selalu hanya Super Admin): buat, unduh, dan hapus backup, atur jadwal (mati, harian, atau mingguan tiap Senin) dan jumlah yang disimpan. Mengunduh, menghapus, dan mengubah jadwal atau jumlah yang disimpan meminta password lagi.
 
 - Isinya dump penuh database (struktur, data, routine, trigger, event) berbentuk `.sql.gz` di `storage/app/backups`. **Tidak dienkripsi**: perlakukan seperti database itu sendiri.
 - Program `mysqldump` diatur lewat `MYSQLDUMP_PATH` di `.env`. Contoh Laragon: `MYSQLDUMP_PATH="C:/laragon/bin/mysql/mysql-8.4.3-winx64/bin/mysqldump.exe"`. Harus `mysqldump` dari MySQL; versi MariaDB tidak didukung.
@@ -176,6 +390,7 @@ Backup memuat catatan tentang dirinya sendiri saat masih berjalan; sesudah resto
 
 **Pengaturan > Environment** (selalu hanya Super Admin, dengan password) mengubah `APP_ENV`, `APP_DEBUG`, `APP_URL`, `DB_*`, dan `MAIL_*`. `APP_KEY` tidak bisa dilihat atau diubah.
 
+- Mengubah host, port, atau skema server meminta password-nya diketik ulang, agar password tersimpan tidak terkirim ke server lain.
 - Database baru disimpan hanya bila bisa dihubungi, sudah dimigrasi lengkap, dan punya Super Admin aktif. Untuk database yang masih perlu `migrate` (misalnya backup lama), ubah `.env` secara manual.
 - Setiap perubahan menyimpan salinan lama di `storage/app/env-snapshots` (20 terakhir, berisi rahasia). Tombol **Kembalikan** memulihkan key di atas saja.
 - Sesudah disimpan, cache konfigurasi dihapus dan queue worker diminta restart. Di server jalankan lagi `php artisan config:cache`.
@@ -341,24 +556,55 @@ Pesan selalu ditampilkan sebagai teks, bukan HTML. Hanya satu popup tampil sekal
 composer test
 ```
 
-Test memakai database `template_laravel_test` (diatur di `phpunit.xml`) dan **menghapus isinya**. Sebagai pengaman, test menolak berjalan jika nama database tidak berakhiran `_test`. Jika database test belum ada, buat dengan `php artisan db:create-test`.
+Test memakai database yang tertulis di `phpunit.xml` (bawaan template: `template_laravel_test`) dan **menghapus isinya**. Sebagai pengaman, test menolak berjalan jika nama database tidak berakhiran `_test`. Jika database test belum ada, buat dengan `php artisan db:create-test`.
 
-## Mengganti nama database
+## Memasang di server
 
-Contoh untuk proyek baru bernama `inventaris`. Nama database test wajib berakhiran `_test`.
+Belum pernah dicoba di server sungguhan; periksa hasilnya dengan **Pengaturan > Go-live**.
 
-| File | Yang diubah |
-|---|---|
-| `.env.example`, dan `.env` jika sudah ada | `DB_DATABASE=inventaris` |
-| `phpunit.xml` | nilai `DB_DATABASE` menjadi `inventaris_test` |
-| `routes/console.php` | nama database pada command `db:create-test` menjadi `inventaris_test` |
-| `tests/Feature/FoundationTest.php` | nama database yang diharapkan menjadi `inventaris_test` |
-
-Setelah itu jalankan:
+- PHP 8.3 dengan ekstensi `gd`, `zip`, `sodium`, `pdo_mysql`, `mbstring`; Composer; Node.js untuk membangun aset; MySQL 8.4 beserta `mysqldump`.
+- Document root web server diarahkan ke folder `public/`. User web server, worker, dan cron harus bisa menulis `storage/` dan `bootstrap/cache/`.
 
 ```bash
-composer setup
-composer test
+composer install --no-dev --optimize-autoloader
+npm ci --ignore-scripts && npm run build
+cp .env.example .env
+# isi .env: APP_ENV=production, APP_DEBUG=false, APP_URL=https://..., SESSION_SECURE_COOKIE=true,
+# DB_*, MAIL_*, MYSQLDUMP_PATH, SEED_ADMIN_PASSWORD (kosongkan lagi sesudah langkah migrate)
+php artisan key:generate
+php artisan files:key
+php artisan migrate --seed --force
+php artisan optimize
 ```
 
-Jika konfigurasi pernah di-cache (`php artisan config:cache`), jalankan `php artisan config:clear` sebelum `composer setup` agar nama database lama tidak terpakai. Pada clone baru langkah ini tidak diperlukan.
+Pasang cron dan queue worker seperti di bagian **Go-live**, aktifkan HTTPS, dan atur `trustProxies` bila di belakang reverse proxy.
+
+Memperbarui: `git pull`, ulangi `composer install` dan build aset, lalu `php artisan migrate --seed --force`, `php artisan optimize`, dan `php artisan queue:restart`.
+
+## Perintah darurat
+
+Dijalankan dari folder proyek di server.
+
+| Masalah | Perintah |
+|---|---|
+| Akun terkunci karena salah password | `php artisan auth:unlock nama@contoh.test --ip=203.0.113.5` |
+| Super Admin tidak bisa masuk saat maintenance | `php artisan maintenance:off` |
+| Sistem rusak setelah `.env` diubah | `php scripts/env-rollback.php latest` |
+| Perangkat 2FA satu-satunya Super Admin hilang | lihat bagian **Keamanan login** |
+| Backup manual | `php artisan backup:run` |
+| Backup ditolak "sedang berjalan" padahal tidak | `php artisan cache:clear --locks` |
+| Worker masih memakai kode atau pengaturan lama | `php artisan queue:restart` |
+
+## Batasan yang diketahui
+
+- Unduhan file terenkripsi di atas 2 MB memakai file sementara yang tidak terenkripsi; bisa tertinggal bila proses PHP dimatikan paksa. Isi file tidak diikat ke baris databasenya, dan dua penyimpanan logo bersamaan bisa meninggalkan file yatim.
+- Test penjaga hak mencoba setiap aksi hanya dengan hak lihat: aksi yang dijaga dengan tingkat hak yang salah (misalnya hapus memakai `update`) atau yang mengubah data sebelum `allow()` tidak terdeteksi. Komponen harus berupa kelas di `app/Livewire`.
+- Hak ubah halaman Keamanan bisa diberikan ke role lain, termasuk untuk mematikan captcha atau melonggarkan batas login.
+- Dashboard belum memeriksa hak; pasang `access:dashboard` sebelum mengisinya dengan data.
+- Isian yang sengaja dipaksa dari browser ke properti teks bisa menghasilkan error 500.
+- Memendekkan lama kunci tidak memendekkan kunci yang sedang berjalan. Email "akun terkunci" tidak terkirim untuk ejaan beraksen atau penguncian kedua. Saat maintenance, cookie "ingat saya" tetap tercatat sebagai login berhasil.
+- Hak ubah halaman Notifikasi bisa diberikan ke role lain, termasuk untuk mematikan email keamanan.
+- Salinan `sebelum-rollback-*.env` dari skrip darurat tidak dibersihkan otomatis (berisi rahasia).
+- Go-live: pemeriksaan storage hanya mewakili user web, HTTPS hanya membaca `APP_URL`, dan tiap aksi di halaman itu memakan sekitar 2 detik.
+- `php artisan test --parallel` tidak didukung. Log aktivitas tidak dihapus otomatis.
+- Setelah mengurutkan menu dengan tombol, halaman dimuat ulang dan fokus keyboard kembali ke awal.

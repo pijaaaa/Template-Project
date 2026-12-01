@@ -20,11 +20,12 @@ class LogPageView
         $response = $next($request);
 
         if ($request->isMethod('GET') && $request->user() && $response->getStatusCode() === 200) {
-            Activity::record(
+            // Log yang gagal ditulis dilaporkan, tidak membuat halaman error.
+            rescue(fn () => Activity::record(
                 'viewed',
                 'Membuka halaman /'.ltrim($request->path(), '/'),
                 module: Str::before((string) $request->route()?->getName(), '.') ?: null,
-            );
+            ));
         }
 
         return $response;

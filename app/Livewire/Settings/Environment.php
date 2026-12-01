@@ -15,6 +15,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -30,6 +31,12 @@ class Environment extends Component
         'app' => ['APP_ENV', 'APP_DEBUG', 'APP_URL'],
         'database' => ['DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'],
         'mail' => ['MAIL_MAILER', 'MAIL_SCHEME', 'MAIL_HOST', 'MAIL_PORT', 'MAIL_USERNAME', 'MAIL_PASSWORD', 'MAIL_FROM_ADDRESS', 'MAIL_FROM_NAME'],
+    ];
+
+    /** Rahasia => key yang menentukan ke server mana ia dikirim. */
+    private const DESTINATION = [
+        'DB_PASSWORD' => ['DB_HOST', 'DB_PORT'],
+        'MAIL_PASSWORD' => ['MAIL_HOST', 'MAIL_PORT', 'MAIL_SCHEME'],
     ];
 
     /** @var array<string, string> Isian per key .env; rahasia selalu mulai kosong. */
@@ -75,7 +82,9 @@ class Environment extends Component
             throw_unless(RateLimiter::attempt("smtp-test:$user->id", 3, fn () => true), EnvFileException::class, 'Terlalu sering. Coba lagi sebentar.');
 
             $current = $env->read();
-            $checks->mail([...$current, ...$this->changes('mail', $current)], $user);
+            $changes = $this->changes('mail', $current);
+            $this->requireSecretForNewDestination($changes, $current);
+            $checks->mail([...$current, ...$changes], $user);
             $this->dispatch('toast', message: "Email uji dikirim ke $user->email. Pengaturan belum disimpan.", type: 'success');
         });
     }
@@ -196,6 +205,20 @@ class Environment extends Component
         return $changes;
     }
 
+    /** Rahasia tersimpan tidak boleh ikut terkirim ke server yang baru diketik. */
+    private function requireSecretForNewDestination(array $changes, array $current): void
+    {
+        foreach (self::DESTINATION as $secret => $keys) {
+            $kept = ($current[$secret] ?? '') !== ''
+                && (string) ($this->form[$secret] ?? '') === ''
+                && ! ($this->clear[$secret] ?? false);
+
+            if ($kept && array_intersect_key($changes, array_flip($keys)) !== []) {
+                throw ValidationException::withMessages(["form.$secret" => 'Server tujuan berubah: ketik ulang password-nya, atau pilih kosongkan.']);
+            }
+        }
+    }
+
     private function save(string $group, EnvFile $env, ?Closure $check = null): void
     {
         $this->guardAction();
@@ -211,6 +234,8 @@ class Environment extends Component
 
                 return;
             }
+
+            $this->requireSecretForNewDestination($changes, $before);
 
             // Diperiksa sebelum ditulis, dan sekali lagi dari file sesudahnya.
             if ($check) {
@@ -262,7 +287,7 @@ class Environment extends Component
             'APP_URL' => ['required', 'string', 'url:http,https', 'max:255', 'not_regex:'.Activity::URL_CREDENTIALS],
             'DB_HOST' => ['required', 'string', ...$host],
             'DB_PORT' => $port,
-            'DB_DATABASE' => ['required', 'string', 'regex:/^[A-Za-z0-9_$\-]+$/', 'max:64'],
+            'DB_DATABASE' => ['required', 'string', 'regex:/^[A-Za-z0-9_$][A-Za-z0-9_$\-]*$/', 'max:64'],
             'DB_USERNAME' => ['required', ...$text],
             'DB_PASSWORD' => ['nullable', ...$text],
             'MAIL_MAILER' => ['required', Rule::in(['smtp', 'log'])],

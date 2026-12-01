@@ -63,7 +63,11 @@ class EnvFile
                     $check($this->read());
                 }
             } catch (Throwable $exception) {
-                $this->replace($old);
+                try {
+                    $this->replace($old);
+                } catch (Throwable) {
+                    throw new EnvFileException('Pemeriksaan sesudah menyimpan gagal dan isi lama tidak bisa dikembalikan. Di server, jalankan php scripts/env-rollback.php latest.', previous: $exception);
+                }
 
                 throw $exception instanceof EnvFileException
                     ? $exception

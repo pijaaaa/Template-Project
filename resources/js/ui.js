@@ -75,6 +75,30 @@ document.addEventListener(
     true,
 );
 
+// Tombol yang meminta modal ke server dinonaktifkan selama request dan kehilangan fokus, sehingga
+// browser tidak tahu ke mana fokus dikembalikan saat modal ditutup: diingat sendiri.
+let opener = null;
+
+document.addEventListener(
+    'click',
+    ({ target }) => {
+        const trigger = target.closest?.('button, a[href]');
+        if (trigger && ! trigger.closest('dialog')) opener = trigger;
+    },
+    true,
+);
+
+document.addEventListener(
+    'close',
+    ({ target }) => {
+        if (! (target instanceof HTMLDialogElement) || ! opener?.isConnected) return;
+
+        // Fokus bisa tertinggal di dalam dialog yang sudah tersembunyi (area gulirnya ikut bisa difokus).
+        if (document.activeElement === document.body || target.contains(document.activeElement)) opener.focus();
+    },
+    true,
+);
+
 // wire:ignore.self hanya menjaga atribut <dialog>: tanpa ini render ulang Livewire menghapus popup di dalamnya.
 document.addEventListener('livewire:init', () => {
     window.Livewire.hook('morph.removing', ({ el, skip }) => {

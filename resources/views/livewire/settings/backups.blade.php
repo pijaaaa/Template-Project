@@ -13,7 +13,7 @@
 
     @unless ($confirmed)
         <div class="max-w-md">
-            <x-confirm-password description="File backup berisi seluruh data, jadi mengunduhnya meminta password." />
+            <x-confirm-password description="File backup berisi seluruh data, jadi mengunduh, menghapus, dan mengubah jadwalnya meminta password." />
         </div>
     @endunless
 
@@ -50,7 +50,7 @@
                                 </x-ui.button>
                             @endif
 
-                            @if ($backup->status !== 'running')
+                            @if ($confirmed && $backup->status !== 'running')
                                 <x-ui.button variant="ghost" size="sm" data-name="{{ $backup->filename }}" aria-label="Hapus {{ $backup->filename }}" title="Hapus"
                                     x-on:click="if (await ui.confirm({ title: 'Hapus backup?', text: $el.dataset.name + ' akan dihapus permanen.', confirmText: 'Hapus', danger: true })) $wire.delete({{ $backup->id }})">
                                     <x-lucide-trash-2 class="size-4 text-danger" aria-hidden="true" />
@@ -67,10 +67,14 @@
 
     <x-ui.card title="Jadwal dan penyimpanan" class="max-w-3xl">
         <form wire:submit="saveSettings" class="space-y-4">
-            <x-ui.select wire:model="schedule" label="Jadwal" :options="\App\Support\BackupSettings::SCHEDULES" />
-            <x-ui.input wire:model="time" type="time" label="Jam" hint="Menurut zona waktu aplikasi ({{ config('app.timezone') }}). Butuh scheduler dan queue worker yang hidup." required />
-            <x-ui.input wire:model="keep" type="number" label="Backup yang disimpan" :min="\App\Support\BackupSettings::KEEP[0]" :max="\App\Support\BackupSettings::KEEP[1]" hint="Yang lebih lama dihapus otomatis." required />
-            <x-ui.button type="submit">Simpan</x-ui.button>
+            <x-ui.select wire:model="schedule" label="Jadwal" :options="\App\Support\BackupSettings::SCHEDULES" :disabled="! $confirmed" />
+            <x-ui.input wire:model="time" type="time" label="Jam" hint="Menurut zona waktu aplikasi ({{ config('app.timezone') }}). Butuh scheduler dan queue worker yang hidup." :disabled="! $confirmed" required />
+            <x-ui.input wire:model="keep" type="number" label="Backup yang disimpan" :min="\App\Support\BackupSettings::KEEP[0]" :max="\App\Support\BackupSettings::KEEP[1]" hint="Yang lebih lama dihapus otomatis." :disabled="! $confirmed" required />
+            @if ($confirmed)
+                <x-ui.button type="submit">Simpan</x-ui.button>
+            @else
+                <p class="text-sm text-muted">Masukkan password di atas untuk mengubahnya.</p>
+            @endif
         </form>
     </x-ui.card>
 </div>

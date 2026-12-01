@@ -25,10 +25,10 @@ abstract class ModuleNotification extends Notification implements ShouldBeEncryp
         return MailSettings::allows($this->module()) ? ['mail'] : [];
     }
 
-    // Diperiksa lagi oleh worker: saklar bisa dimatikan sesudah email diantrekan.
+    // Diperiksa lagi oleh worker: saklar bisa dimatikan, atau usernya dinonaktifkan, sesudah email diantrekan.
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        return MailSettings::allows($this->module());
+        return (! $notifiable instanceof User || $notifiable->is_active) && MailSettings::allows($this->module());
     }
 
     /** Hanya ke user aktif. Kegagalan email dilaporkan, tidak menggagalkan aksi pemicunya. */

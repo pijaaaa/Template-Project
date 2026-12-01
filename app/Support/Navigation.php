@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Livewire\Concerns\SuperAdminOnly;
 use App\Models\Menu;
 use App\Models\User;
 use BladeUI\Icons\Exceptions\SvgNotFound;
@@ -89,6 +90,12 @@ class Navigation
 
     private static function mayOpen(RoutingRoute $route, User $user): bool
     {
+        $component = $route->getAction('livewire_component');
+
+        if (! $user->role->is_superadmin && is_string($component) && class_exists($component) && in_array(SuperAdminOnly::class, class_uses_recursive($component), true)) {
+            return false;
+        }
+
         foreach ($route->gatherMiddleware() as $middleware) {
             if (is_string($middleware) && str_starts_with($middleware, 'access:')) {
                 [$menu, $action] = array_pad(explode(',', Str::after($middleware, 'access:')), 2, 'view');

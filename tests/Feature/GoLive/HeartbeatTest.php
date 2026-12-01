@@ -77,6 +77,22 @@ it('menjadwalkan detak tiap menit, paling awal, dan mengantrekan satu pemeriksaa
     Queue::assertPushed(QueueHeartbeat::class, 1);
 });
 
+it('tidak menambah pemeriksaan worker selama hampir satu jam worker mati', function () {
+    Queue::fake();
+
+    foreach (range(1, 6) as $ke) {
+        QueueHeartbeat::dispatch();
+        $this->travel(11)->minutes();
+    }
+
+    // Enam kali dalam 55 menit: yang menunggu tetap satu.
+    Queue::assertPushed(QueueHeartbeat::class, 1);
+
+    $this->travel(1)->hours();
+    QueueHeartbeat::dispatch();
+    Queue::assertPushed(QueueHeartbeat::class, 2);
+});
+
 it('mencatat detak worker saat job dijalankan', function () {
     (new QueueHeartbeat)->handle();
 

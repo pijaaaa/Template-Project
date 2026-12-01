@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\LimitsPasswordTries;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\ConfirmTwoFactorAuthentication;
@@ -17,6 +18,8 @@ use Livewire\Component;
  */
 class TwoFactor extends Component
 {
+    use LimitsPasswordTries;
+
     private const SETUP = 'two_factor_setup';
 
     /** Lama QR tetap tampil setelah password dimasukkan. */
@@ -112,7 +115,7 @@ class TwoFactor extends Component
     private function checkPassword(): void
     {
         try {
-            $this->validate(['password' => ['required', 'string', 'current_password']]);
+            $this->checkCurrentPassword('password');
         } finally {
             $this->reset('password');
         }

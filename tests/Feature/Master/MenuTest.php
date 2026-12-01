@@ -4,6 +4,7 @@ use App\Livewire\Menus\Index;
 use App\Models\Menu;
 use App\Models\User;
 use App\Support\Navigation;
+use Database\Seeders\MenuSeeder;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 
@@ -46,13 +47,13 @@ it('menambah menu dengan key dari nama yang unik dan tetap', function () {
 
     Livewire::test(Index::class)->call('create')->set('form.name', 'Laporan bulanan')->set('form.icon', 'circle')->call('save');
 
-    $menu = sistem('laporan-bulanan');
+    $menu = sistem('kustom-laporan-bulanan');
     expect($menu->only('parent_id', 'route', 'sort_order', 'is_system'))->toBe(['parent_id' => $induk, 'route' => 'dashboard', 'sort_order' => 3, 'is_system' => false])
-        ->and(sistem('laporan-bulanan-2')->route)->toBeNull();
+        ->and(sistem('kustom-laporan-bulanan-2')->route)->toBeNull();
 
     Livewire::test(Index::class)->call('edit', $menu->id)->set('form.name', 'Rekap')->call('save')->assertHasNoErrors();
 
-    expect($menu->fresh()->only('key', 'name'))->toBe(['key' => 'laporan-bulanan', 'name' => 'Rekap']);
+    expect($menu->fresh()->only('key', 'name'))->toBe(['key' => 'kustom-laporan-bulanan', 'name' => 'Rekap']);
 });
 
 it('memvalidasi nama, ikon, route, dan induk', function (string $field, Closure $value) {
@@ -60,7 +61,7 @@ it('memvalidasi nama, ikon, route, dan induk', function (string $field, Closure 
         ->set('form.name', 'Uji')->set('form.icon', 'circle')
         ->set($field, $value())->call('save')->assertHasErrors($field);
 
-    expect(Menu::count())->toBe(15);
+    expect(Menu::count())->toBe(count(MenuSeeder::MENUS));
 })->with([
     'nama kosong' => ['form.name', fn () => ''],
     'ikon tidak ada' => ['form.icon', fn () => 'tidak-ada-ikon'],
@@ -112,7 +113,7 @@ it('menghapus menu buatan tetapi bukan menu sistem atau yang punya anak', functi
 
     Livewire::test(Index::class)->call('delete', $grup->id)->assertDispatched('toast', type: 'error')
         ->call('delete', sistem('users')->id)->assertDispatched('toast', type: 'error');
-    expect(Menu::count())->toBe(17);
+    expect(Menu::count())->toBe(count(MenuSeeder::MENUS) + 2);
 
     Livewire::test(Index::class)->call('delete', $anak->id)->assertRedirect(route('menus.index'));
     expect($anak->fresh())->toBeNull();
@@ -120,11 +121,12 @@ it('menghapus menu buatan tetapi bukan menu sistem atau yang punya anak', functi
 
 it('menata ulang urutan hanya di antara saudara', function () {
     $induk = sistem('master')->id;
+    $akar = urutan();
 
     Livewire::test(Index::class)->call('move', sistem('menus')->id, 0)->assertRedirect(route('menus.index'));
     expect(urutan($induk))->toBe(['menus', 'users', 'roles'])
         ->and(Menu::where('parent_id', $induk)->orderBy('sort_order')->pluck('sort_order')->all())->toBe([0, 1, 2])
-        ->and(urutan())->toBe(['dashboard', 'master', 'logs', 'sessions', 'settings']);
+        ->and(urutan())->toBe($akar);
 
     Livewire::test(Index::class)->call('move', sistem('menus')->id, 99);
     expect(urutan($induk))->toBe(['users', 'roles', 'menus']);
@@ -150,7 +152,7 @@ it('menolak aksi menu tanpa hak walau dipanggil langsung', function (string $met
 
     Livewire::test(Index::class)->call($method, ...array_map(fn ($p) => $p === 'id' ? sistem('menus')->id : $p, $params))->assertForbidden();
 
-    expect(urutan(sistem('master')->id))->toBe($sebelum)->and(Menu::count())->toBe(15);
+    expect(urutan(sistem('master')->id))->toBe($sebelum)->and(Menu::count())->toBe(count(MenuSeeder::MENUS));
 })->with([
     ['create', []], ['edit', ['id']], ['save', []], ['delete', ['id']], ['move', ['id', 0]],
 ]);
@@ -159,5 +161,5 @@ it('menolak induk berbentuk array tanpa error server', function () {
     Livewire::test(Index::class)->call('create')->set('form.name', 'Uji')
         ->set('form.parent_id', [sistem('master')->id])->call('save')->assertHasErrors('form.parent_id');
 
-    expect(Menu::count())->toBe(15);
+    expect(Menu::count())->toBe(count(MenuSeeder::MENUS));
 });

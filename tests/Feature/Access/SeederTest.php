@@ -4,6 +4,8 @@ use App\Models\Menu;
 use App\Models\Role;
 use App\Models\RoleMenuPermission;
 use App\Models\User;
+use Database\Seeders\MenuSeeder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 
@@ -24,12 +26,14 @@ it('membuat role, menu, matriks, dan satu Super Admin aktif', function () {
 
     expect(Role::orderBy('id')->pluck('name')->all())->toBe(['Super Admin', 'Admin', 'User'])
         ->and(Role::where('is_superadmin', true)->pluck('name')->all())->toBe(['Super Admin'])
-        ->and(Menu::orderBy('id')->pluck('key')->all())->toBe(['dashboard', 'master', 'users', 'roles', 'menus', 'logs', 'sessions', 'settings', 'appearance', 'security', 'notifications', 'maintenance', 'backups', 'env', 'golive'])
-        ->and(Menu::where('is_system', true)->count())->toBe(15)
+        ->and(Menu::orderBy('id')->pluck('key')->all())->toBe(array_keys(MenuSeeder::MENUS))
+        ->toContain('dashboard', 'master', 'users', 'roles', 'menus', 'logs', 'sessions', 'settings', 'appearance', 'security', 'notifications', 'maintenance', 'backups', 'env', 'golive')
+        ->and(Menu::where('is_system', true)->count())->toBe(count(MenuSeeder::MENUS))
         ->and(Menu::firstWhere('key', 'users')->parent->key)->toBe('master')
         ->and(Menu::firstWhere('key', 'master')->route)->toBeNull();
 
-    expect(matriks('Admin'))->toEqualCanonicalizing([
+    // Hanya hak bawaan template; modul tambahan boleh punya baris lain.
+    expect(Arr::only(matriks('Admin'), ['dashboard', 'users', 'roles', 'menus', 'logs', 'sessions', 'appearance', 'security', 'notifications', 'maintenance', 'backups', 'env', 'golive']))->toEqualCanonicalizing([
         'dashboard' => ['view'],
         'users' => ['view', 'create', 'update', 'delete'],
         'roles' => ['view'],
@@ -68,7 +72,7 @@ it('tidak menimpa perubahan saat dijalankan ulang', function () {
 
     $this->seed();
 
-    expect([Role::count(), Menu::count(), User::count()])->toBe([3, 15, 1])
+    expect([Role::count(), Menu::count(), User::count()])->toBe([3, count(MenuSeeder::MENUS), 1])
         ->and(Hash::check('password-baru-99', User::sole()->password))->toBeTrue()
         ->and(Menu::firstWhere('key', 'users')->only('name', 'sort_order'))->toBe(['name' => 'Pengguna', 'sort_order' => 9])
         ->and(matriks('Operator')['users'])->toBe(['view', 'create', 'update'])
