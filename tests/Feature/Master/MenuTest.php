@@ -60,7 +60,7 @@ it('memvalidasi nama, ikon, route, dan induk', function (string $field, Closure 
         ->set('form.name', 'Uji')->set('form.icon', 'circle')
         ->set($field, $value())->call('save')->assertHasErrors($field);
 
-    expect(Menu::count())->toBe(5);
+    expect(Menu::count())->toBe(6);
 })->with([
     'nama kosong' => ['form.name', fn () => ''],
     'ikon tidak ada' => ['form.icon', fn () => 'tidak-ada-ikon'],
@@ -112,7 +112,7 @@ it('menghapus menu buatan tetapi bukan menu sistem atau yang punya anak', functi
 
     Livewire::test(Index::class)->call('delete', $grup->id)->assertDispatched('toast', type: 'error')
         ->call('delete', sistem('users')->id)->assertDispatched('toast', type: 'error');
-    expect(Menu::count())->toBe(7);
+    expect(Menu::count())->toBe(8);
 
     Livewire::test(Index::class)->call('delete', $anak->id)->assertRedirect(route('menus.index'));
     expect($anak->fresh())->toBeNull();
@@ -124,7 +124,7 @@ it('menata ulang urutan hanya di antara saudara', function () {
     Livewire::test(Index::class)->call('move', sistem('menus')->id, 0)->assertRedirect(route('menus.index'));
     expect(urutan($induk))->toBe(['menus', 'users', 'roles'])
         ->and(Menu::where('parent_id', $induk)->orderBy('sort_order')->pluck('sort_order')->all())->toBe([0, 1, 2])
-        ->and(urutan())->toBe(['dashboard', 'master']);
+        ->and(urutan())->toBe(['dashboard', 'master', 'logs']);
 
     Livewire::test(Index::class)->call('move', sistem('menus')->id, 99);
     expect(urutan($induk))->toBe(['users', 'roles', 'menus']);
@@ -150,7 +150,14 @@ it('menolak aksi menu tanpa hak walau dipanggil langsung', function (string $met
 
     Livewire::test(Index::class)->call($method, ...array_map(fn ($p) => $p === 'id' ? sistem('menus')->id : $p, $params))->assertForbidden();
 
-    expect(urutan(sistem('master')->id))->toBe($sebelum)->and(Menu::count())->toBe(5);
+    expect(urutan(sistem('master')->id))->toBe($sebelum)->and(Menu::count())->toBe(6);
 })->with([
     ['create', []], ['edit', ['id']], ['save', []], ['delete', ['id']], ['move', ['id', 0]],
 ]);
+
+it('menolak induk berbentuk array tanpa error server', function () {
+    Livewire::test(Index::class)->call('create')->set('form.name', 'Uji')
+        ->set('form.parent_id', [sistem('master')->id])->call('save')->assertHasErrors('form.parent_id');
+
+    expect(Menu::count())->toBe(6);
+});

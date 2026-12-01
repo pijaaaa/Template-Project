@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\FlushesAccess;
+use App\Models\Concerns\LogsActivity;
 use App\Services\Access;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -21,7 +22,7 @@ use Illuminate\Validation\ValidationException;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use FlushesAccess, HasFactory, Notifiable;
+    use FlushesAccess, HasFactory, LogsActivity, Notifiable;
 
     protected $attributes = ['is_active' => true, 'theme' => 'system'];
 
@@ -92,5 +93,16 @@ class User extends Authenticatable
     public function permissionOverrides(): HasMany
     {
         return $this->hasMany(UserMenuPermission::class);
+    }
+
+    public function activityModule(): string
+    {
+        return 'users';
+    }
+
+    public function activityCascade(): array
+    {
+        return ['overrides' => $this->permissionOverrides()->with('menu')->get()
+            ->mapWithKeys(fn (UserMenuPermission $row) => [$row->menu->key => $row->only('can_view', 'can_create', 'can_update', 'can_delete')])->all()];
     }
 }

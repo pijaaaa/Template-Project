@@ -278,3 +278,13 @@ it('tidak menghidupkan hak khusus tidur lewat penggantian role', function () {
 
     expect($target->fresh()->role_id)->toBe($asal)->and($target->fresh()->hasAccess('laporan', 'delete'))->toBeFalse();
 });
+
+it('menolak simpan diri sendiri tanpa field status', function () {
+    $saya = pengelola();
+
+    Livewire::test(Index::class)->call('edit', $saya->id)
+        ->set('form', ['name' => 'Saya', 'email' => $saya->email, 'password' => '', 'role_id' => $saya->role_id])
+        ->call('save')->assertHasErrors('form.is_active');
+
+    expect($saya->fresh()->name)->toBe($saya->name);
+});

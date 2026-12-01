@@ -62,16 +62,18 @@ Catatan review Fase 0: `POST /login` sudah aktif; buat route bernama `login` (se
 
 Catatan review Fase 1: pakai `validationAttributes()` agar pesan validasi tidak menampilkan `form.email`; pengalih tema belum sinkron antar instance dan antar tab (rapikan saat mode disimpan per user); menu dari database perlu `title` pada label yang terpotong; toast error hilang otomatis dan belum punya tombol tutup; konfirmasi di dalam modal: fokus, urutan modal bertumpuk, dan scroll latar belum ditangani; `simplePaginate()` belum punya tampilan.
 
-Catatan review Fase 2: dashboard `/` belum memakai `access:dashboard` (halamannya masih tanpa data; lindungi sebelum diisi data); key menu yang dibuat dari sistem bisa bentrok dengan key yang kelak ditambahkan seeder; `form.parent_id` berbentuk array dan `form.is_active` yang dihapus lewat manipulasi request menghasilkan error 500.
+Catatan review Fase 2: dashboard `/` belum memakai `access:dashboard` (halamannya masih tanpa data; lindungi sebelum diisi data); key menu yang dibuat dari sistem bisa bentrok dengan key yang kelak ditambahkan seeder.
 
 ## Fase 3: Log aktivitas
-- [ ] Tabel `activity_logs` dan trait model sebelum/sesudah (FR-LOG-1, 2)
-- [ ] Middleware pencatat halaman yang dibuka (FR-LOG-3)
-- [ ] Pencatatan login, logout, dan perubahan hak akses (FR-LOG-4)
-- [ ] Penyamaran field rahasia (FR-LOG-5)
-- [ ] Halaman log dengan filter dan perbandingan (FR-LOG-6)
+- [x] Tabel `activity_logs` dan trait model sebelum/sesudah (FR-LOG-1, 2)
+- [x] Middleware pencatat halaman yang dibuka (FR-LOG-3)
+- [x] Pencatatan login, logout, dan perubahan hak akses (FR-LOG-4)
+- [x] Penyamaran field rahasia (FR-LOG-5)
+- [x] Halaman log dengan filter dan perbandingan (FR-LOG-6)
 
 **Selesai jika:** ubah satu user, log menampilkan pelaku, IP, nilai lama dan baru; password tidak muncul di mana pun. Modul pada fase berikutnya wajib memakai pencatatan ini.
+
+Catatan review Fase 3: gagal menulis log masih membuat request error (bungkus entri halaman dan login dengan `rescue`, simpan perubahan banyak langkah dalam transaksi); deskripsi halaman memakai path apa adanya dan aksi Livewire menyamarkan parameter route update, bukan route halaman (tangani sebelum ada URL bertoken di Fase 5); halaman log menghitung seluruh baris dan daftar modul tiap dibuka; editor `.env` (Fase 7) harus menyamarkan nilai berbentuk `user:pass@host`.
 
 ## Fase 4: Enkripsi file, identitas sistem, tema
 - [ ] Command pembuat kunci (FR-ENC-5)

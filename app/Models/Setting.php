@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
+use App\Support\Activity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
@@ -11,6 +13,8 @@ use Illuminate\Support\Facades\Cache;
 #[Fillable(['key', 'value'])]
 class Setting extends Model
 {
+    use LogsActivity { activityValues as baseActivityValues; }
+
     /**
      * shortcut: only put() and model events clear the cache; query-builder writes and muted deletes
      * bypass it, and a read inside an open transaction can cache uncommitted data.
@@ -48,5 +52,32 @@ class Setting extends Model
         return [
             'value' => 'json',
         ];
+    }
+
+    public function activityModule(): string
+    {
+        return 'settings';
+    }
+
+    public function activityType(): string
+    {
+        return 'Pengaturan';
+    }
+
+    public function activityLabel(): string
+    {
+        return $this->key;
+    }
+
+    // Nama pengaturan ada di kolom `key`, jadi nilai rahasia dikenali dari sana.
+    public function activityValues(array $keys, bool $original = false): array
+    {
+        $values = $this->baseActivityValues($keys, $original);
+
+        if (array_key_exists('value', $values) && Activity::isSecret($this->key)) {
+            $values['value'] = Activity::MASK;
+        }
+
+        return $values;
     }
 }

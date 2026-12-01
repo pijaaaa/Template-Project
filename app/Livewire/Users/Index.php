@@ -75,7 +75,7 @@ class Index extends Component
             'form.email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
             'form.password' => [$user->exists ? 'nullable' : 'required', 'string', 'min:8'],
             'form.role_id' => ['required', 'integer', 'exists:roles,id'],
-            'form.is_active' => ['boolean'],
+            'form.is_active' => ['required', 'boolean'],
         ])['form'];
 
         $roleChanged = ! $user->exists || $user->role_id !== (int) $data['role_id'];

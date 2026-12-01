@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
+use App\Support\Activity;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -49,6 +50,9 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             if (! $user->is_active) {
+                // Event Failed tidak terpancar bila callback ini melempar exception.
+                Activity::record('login_failed', "Login ditolak, akun nonaktif: $user->email", module: 'auth', actor: $user);
+
                 throw ValidationException::withMessages([Fortify::username() => 'Akun Anda nonaktif.']);
             }
 

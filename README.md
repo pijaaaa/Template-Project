@@ -72,6 +72,39 @@ Contoh menu baru dengan kunci `laporan`:
 
 Hak akses diatur di halaman Role (matriks) dan User (hak khusus). User hanya bisa mengelola orang dan role yang haknya tercakup haknya sendiri.
 
+## Log aktivitas
+
+Login, gagal login, logout, halaman yang dibuka, dan perubahan data tercatat di menu **Log aktivitas**. Log hanya bisa dibaca dan tidak dihapus otomatis.
+
+Model baru ikut tercatat dengan memakai trait `LogsActivity`:
+
+```php
+use App\Models\Concerns\LogsActivity;
+
+class Laporan extends Model
+{
+    use LogsActivity;
+
+    public function activityModule(): string
+    {
+        return 'laporan'; // kunci menu
+    }
+}
+```
+
+Aksi yang bukan perubahan model (misalnya unduhan) dicatat sendiri:
+
+```php
+Activity::record('download', 'Mengunduh rekap bulanan', $laporan, module: 'laporan');
+```
+
+- Nilai berkunci `password`, `pass`, `secret`, `token`, `credential`, `dsn`, `api_key` dan kunci sejenis, serta `database_url` disamarkan, sedalam apa pun. Beri nama kolom dan pengaturan rahasia dengan kata-kata itu, dan jangan menulis nilai rahasia di deskripsi.
+- Perubahan lewat query (`Model::query()->update()` atau `->delete()`) dan cascade database **tidak** tercatat. Pakai method model.
+- Seeder dengan `WithoutModelEvents` tidak tercatat. Perubahan dari terminal tercatat sebagai "Sistem".
+- Atribut yang ada di `$hidden` atau memakai cast `encrypted` juga disamarkan.
+- Email yang diketik saat login gagal dicatat apa adanya, termasuk bila yang terketik ternyata password.
+- Di belakang reverse proxy, atur `trustProxies` di `bootstrap/app.php`; tanpanya alamat IP yang tercatat adalah IP proxy.
+
 ## Design system
 
 Contoh semua komponen ada di `/komponen` (contoh halaman tamu di `/komponen/tamu`). Keduanya hanya tersedia saat `APP_ENV` bernilai `local` atau `testing`.

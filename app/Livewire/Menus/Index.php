@@ -73,7 +73,7 @@ class Index extends Component
         if (! $menu->is_system) {
             $rules['form.route'] = ['nullable', Rule::in(array_keys(Navigation::routeOptions())), Rule::prohibitedIf($hasChildren)];
             // Induk harus grup tingkat atas, bukan diri sendiri; menu yang punya anak tidak bisa diberi induk.
-            $rules['form.parent_id'] = ['nullable', Rule::prohibitedIf($hasChildren), Rule::exists('menus', 'id')
+            $rules['form.parent_id'] = ['bail', 'nullable', 'integer', Rule::prohibitedIf($hasChildren), Rule::exists('menus', 'id')
                 ->whereNull('parent_id')->whereNull('route')->whereNot('id', $menu->id ?? 0)];
         }
 

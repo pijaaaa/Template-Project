@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\FlushesAccess;
+use App\Models\Concerns\LogsActivity;
 use Database\Factories\MenuFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 class Menu extends Model
 {
     /** @use HasFactory<MenuFactory> */
-    use FlushesAccess, HasFactory;
+    use FlushesAccess, HasFactory, LogsActivity;
 
     protected $attributes = ['sort_order' => 0, 'is_visible' => true, 'is_system' => false];
 
@@ -52,5 +53,19 @@ class Menu extends Model
     public function children(): HasMany
     {
         return $this->hasMany(self::class, 'parent_id')->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function activityModule(): string
+    {
+        return 'menus';
+    }
+
+    public function activityCascade(): array
+    {
+        return ['permissions' => RoleMenuPermission::with('role')->where('menu_id', $this->id)->get()
+            ->mapWithKeys(fn (RoleMenuPermission $row) => [$row->role->name => $row->grantedActions()])
+            ->filter()->all(),
+            'overrides' => UserMenuPermission::with('user')->where('menu_id', $this->id)->get()
+                ->mapWithKeys(fn (UserMenuPermission $row) => [$row->user->email => $row->only('can_view', 'can_create', 'can_update', 'can_delete')])->all()];
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\FlushesAccess;
+use App\Models\Concerns\LogsActivity;
 use Database\Factories\RoleFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 class Role extends Model
 {
     /** @use HasFactory<RoleFactory> */
-    use FlushesAccess, HasFactory;
+    use FlushesAccess, HasFactory, LogsActivity;
 
     protected $attributes = ['is_superadmin' => false, 'require_2fa' => false];
 
@@ -51,5 +52,17 @@ class Role extends Model
     public function permissions(): HasMany
     {
         return $this->hasMany(RoleMenuPermission::class);
+    }
+
+    public function activityModule(): string
+    {
+        return 'roles';
+    }
+
+    public function activityCascade(): array
+    {
+        return ['permissions' => $this->permissions()->with('menu')->get()
+            ->mapWithKeys(fn (RoleMenuPermission $row) => [$row->menu->key => $row->grantedActions()])
+            ->filter()->all()];
     }
 }
