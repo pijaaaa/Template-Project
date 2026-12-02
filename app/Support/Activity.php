@@ -22,7 +22,7 @@ class Activity
     public const URL_CREDENTIALS = '#(?<=://)(?:[^/\s:@]*:(?!\d+(?:/|$))\S*|[^/\s]*)(?=@)#';
 
     // Kolom `key` biasa (menu, pengaturan) tidak boleh cocok.
-    private const SECRET = '/password|passwd|(^|_|\.)(pass|dsn)($|_|\.)|secret|token|recovery_codes|credential'
+    private const SECRET = '/password|passwd|(^|_|\.)(pass|dsn)($|_|\.)|secret|token|signature|recovery_codes|credential'
         .'|(api|app|access|auth|private|encryption)[_.-]?key|(database|redis|mail)[_.-]?url/i';
 
     public static function record(

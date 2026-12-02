@@ -3,18 +3,28 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\VaultException;
+use App\Models\StoredFile;
 use App\Services\FileVault;
 use App\Support\Brand;
 use Illuminate\Http\Response;
 
-/** Publik karena tampil di halaman login: hanya file logo yang aktif. */
+/** Publik karena tampil di halaman login: hanya file logo dan ikon yang aktif. */
 class LogoController extends Controller
 {
     public const TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 
     public function __invoke(FileVault $vault): Response
     {
-        $file = Brand::logo();
+        return $this->serve($vault, Brand::logo());
+    }
+
+    public function favicon(FileVault $vault): Response
+    {
+        return $this->serve($vault, Brand::favicon());
+    }
+
+    private function serve(FileVault $vault, ?StoredFile $file): Response
+    {
         abort_unless($file !== null && $file->module === 'appearance', 404);
 
         try {

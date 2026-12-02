@@ -14,6 +14,9 @@ const ROUTE_PUBLIK = [
     'two-factor.login', 'two-factor.login.store', // hanya jalan sesudah password benar
     'captcha', 'captcha/api/{config?}',           // gambar captcha; varian api selalu 404
     'brand.logo',                                 // logo tampil di halaman login
+    'brand.favicon',                              // ikon tab tampil di halaman login
+    'pwa.manifest',                               // manifest PWA, dibaca browser sebelum login
+    'pwa.icon',                                   // ikon PWA
     'komponen.tamu',                              // contoh komponen, 404 di luar local dan testing
     'up',                                         // pemeriksaan hidup
 ];
@@ -24,6 +27,7 @@ const ROUTE_TANPA_HAK_MENU = [
     'komponen',    // 404 di luar local dan testing
     'profile', 'theme',
     'files.show',  // FileController memeriksa hak menu pemilik file
+    'verification.verify', // hanya untuk akun yang sedang login sendiri
 ];
 
 /** @return array<string, Rute> route milik aplikasi, tanpa route internal Livewire */

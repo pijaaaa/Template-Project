@@ -104,6 +104,18 @@ document.addEventListener('livewire:init', () => {
     window.Livewire.hook('morph.removing', ({ el, skip }) => {
         if (el.classList.contains('swal2-container')) skip();
     });
+
+    // 403 dari aksi (misalnya konfirmasi password yang sudah lewat 15 menit) jadi pesan, bukan halaman putih.
+    // Halaman dimuat ulang agar form konfirmasi tampil lagi; isian yang belum disimpan ikut hilang.
+    window.Livewire.hook('request', ({ fail }) => {
+        fail(({ status, preventDefault }) => {
+            if (status !== 403) return;
+
+            preventDefault();
+            window.ui.toast('Akses ditolak atau konfirmasi password sudah berakhir. Halaman dimuat ulang.', 'error');
+            setTimeout(() => window.location.reload(), 2500);
+        });
+    });
 });
 
 // Livewire menyimpan HTML halaman setelah event ini. Popup yang ikut tersimpan kembali tanpa instance
@@ -114,3 +126,8 @@ document.addEventListener('livewire:navigating', () => {
     Swal?.getPopup()?.dispatchEvent(new Event('animationend'));
     document.querySelectorAll('dialog[open]').forEach((dialog) => dialog.close());
 });
+
+// PWA: service worker kosong (tanpa cache) agar sistem bisa dipasang; data login tidak disimpan di perangkat.
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}

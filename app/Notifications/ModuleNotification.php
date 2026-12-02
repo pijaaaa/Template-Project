@@ -20,22 +20,33 @@ abstract class ModuleNotification extends Notification implements ShouldBeEncryp
 
     abstract public function toMail(object $notifiable): MailMessage;
 
+    /** Hanya email yang memuat link konfirmasi (akun dibuat) boleh ke alamat belum terverifikasi. */
+    public function requiresVerifiedEmail(): bool
+    {
+        return true;
+    }
+
     public function via(object $notifiable): array
     {
         return MailSettings::allows($this->module()) ? ['mail'] : [];
     }
 
-    // Diperiksa lagi oleh worker: saklar bisa dimatikan, atau usernya dinonaktifkan, sesudah email diantrekan.
+    // Diperiksa lagi oleh worker: saklar bisa dimatikan, usernya dinonaktifkan, atau emailnya diganti, sesudah email diantrekan.
     public function shouldSend(object $notifiable, string $channel): bool
     {
-        return (! $notifiable instanceof User || $notifiable->is_active) && MailSettings::allows($this->module());
+        return (! $notifiable instanceof User || $this->deliverableTo($notifiable)) && MailSettings::allows($this->module());
     }
 
-    /** Hanya ke user aktif. Kegagalan email dilaporkan, tidak menggagalkan aksi pemicunya. */
+    /** Hanya ke user aktif (dan terverifikasi bila perlu). Kegagalan email dilaporkan, tidak menggagalkan aksi pemicunya. */
     public function sendTo(User $user): void
     {
-        if ($user->is_active) {
+        if ($this->deliverableTo($user)) {
             rescue(fn () => $user->notify($this));
         }
+    }
+
+    private function deliverableTo(User $user): bool
+    {
+        return $user->is_active && (! $this->requiresVerifiedEmail() || $user->hasVerifiedEmail());
     }
 }

@@ -28,7 +28,12 @@
             @foreach ($users as $user)
                 <tr wire:key="user-{{ $user->id }}">
                     <td class="font-medium">{{ $user->name }}</td>
-                    <td>{{ $user->email }}</td>
+                    <td>
+                        <span class="break-all">{{ $user->email }}</span>
+                        @unless ($user->hasVerifiedEmail())
+                            <x-ui.badge variant="warning">Belum terverifikasi</x-ui.badge>
+                        @endunless
+                    </td>
                     <td>{{ $user->role->name }}</td>
                     <td><x-ui.badge :variant="$user->is_active ? 'success' : 'neutral'">{{ $user->is_active ? 'Aktif' : 'Nonaktif' }}</x-ui.badge></td>
                     <td>

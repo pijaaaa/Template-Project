@@ -8,6 +8,7 @@ use App\Http\Middleware\RequireTwoFactor;
 use App\Models\User;
 use App\Services\Access;
 use App\Support\Brand;
+use App\Support\ViteHot;
 use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -39,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         config(['livewire.make_command.type' => 'class']);
         Livewire::addPersistentMiddleware([RequireAccess::class, EnsureUserIsActive::class, AuthenticateSession::class, RequireTwoFactor::class]);
 
+        ViteHot::clearStale(public_path('hot'));
         Brand::apply();
 
         DevCommands::artisan('schedule:work', 'scheduler');

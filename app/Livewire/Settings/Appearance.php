@@ -6,6 +6,7 @@ use App\Exceptions\VaultException;
 use App\Http\Controllers\LogoController;
 use App\Livewire\Concerns\ManagesMenu;
 use App\Models\Setting;
+use App\Models\StoredFile;
 use App\Services\FileVault;
 use App\Support\Brand;
 use App\Support\Palette;
@@ -31,6 +32,8 @@ class Appearance extends Component
 
     public $logo = null;
 
+    public $favicon = null;
+
     /** @var array<string, string> */
     public array $theme = [];
 
@@ -53,34 +56,10 @@ class Appearance extends Component
 
         $this->validate([
             'name' => ['required', 'string', 'max:60'],
-            'logo' => ['bail', 'nullable', 'file', 'max:1024', function (string $attribute, mixed $file, Closure $fail) {
-                // Diperiksa dari isi file: ekstensi dan tipe dari browser bisa dibuat-buat.
-                if (! in_array((new finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath()), LogoController::TYPES, true)) {
-                    $fail('Logo harus berupa gambar PNG, JPG, atau WebP.');
-                }
-            }, 'dimensions:max_width=2000,max_height=2000'],
+            'logo' => $this->imageRules('Logo', 1024, 2000),
         ]);
 
-        if ($this->logo) {
-            $old = Brand::logo();
-
-            try {
-                $file = $vault->store($this->logo, self::MENU, public: true);
-            } catch (VaultException $exception) {
-                report($exception);
-                $this->logo = null;
-
-                throw ValidationException::withMessages(['logo' => $exception->getMessage()]);
-            }
-
-            DB::transaction(function () use ($vault, $file, $old) {
-                Setting::put('logo_file', $file->uuid);
-
-                if ($old) {
-                    $vault->delete($old);
-                }
-            });
-        }
+        $this->storeImage($vault, 'logo', 'logo_file', Brand::logo());
 
         Setting::put('app_name', $this->name);
         Brand::apply();
@@ -91,15 +70,27 @@ class Appearance extends Component
     public function removeLogo(FileVault $vault): void
     {
         $this->allow('update');
-
-        if ($file = Brand::logo()) {
-            DB::transaction(function () use ($vault, $file) {
-                Setting::put('logo_file', null);
-                $vault->delete($file);
-            });
-        }
+        $this->removeImage($vault, 'logo_file', Brand::logo());
 
         $this->reload('Logo dihapus.');
+    }
+
+    public function saveFavicon(FileVault $vault): void
+    {
+        $this->allow('update');
+
+        $this->validate(['favicon' => ['required', ...$this->imageRules('Ikon', 512, 512)]]);
+        $this->storeImage($vault, 'favicon', 'favicon_file', Brand::favicon());
+
+        $this->reload('Ikon tab disimpan.');
+    }
+
+    public function removeFavicon(FileVault $vault): void
+    {
+        $this->allow('update');
+        $this->removeImage($vault, 'favicon_file', Brand::favicon());
+
+        $this->reload('Ikon tab dihapus.');
     }
 
     public function applyPreset(string $preset): void
@@ -137,7 +128,7 @@ class Appearance extends Component
 
     public function validationAttributes(): array
     {
-        $attributes = ['name' => 'nama sistem', 'logo' => 'logo', 'theme.radius' => 'bentuk sudut'];
+        $attributes = ['name' => 'nama sistem', 'logo' => 'logo', 'favicon' => 'ikon', 'theme.radius' => 'bentuk sudut'];
 
         foreach (Palette::LABELS as $key => $label) {
             $attributes["theme.$key"] = 'warna '.strtolower($label);
@@ -150,8 +141,58 @@ class Appearance extends Component
     {
         return view('livewire.settings.appearance', [
             'logoUrl' => Brand::logoUrl(),
+            'faviconUrl' => Brand::faviconUrl(),
+            'hasFavicon' => Setting::get('favicon_file') !== null,
             'adjusted' => Palette::adjusted($this->theme),
         ]);
+    }
+
+    /** @return array<int, mixed> */
+    private function imageRules(string $label, int $maxKb, int $maxPx): array
+    {
+        return ['bail', 'nullable', 'file', "max:$maxKb", function (string $attribute, mixed $file, Closure $fail) use ($label) {
+            // Diperiksa dari isi file: ekstensi dan tipe dari browser bisa dibuat-buat.
+            if (! in_array((new finfo(FILEINFO_MIME_TYPE))->file($file->getRealPath()), LogoController::TYPES, true)) {
+                $fail("$label harus berupa gambar PNG, JPG, atau WebP.");
+            }
+        }, "dimensions:max_width=$maxPx,max_height=$maxPx"];
+    }
+
+    // Simpan unggahan di properti $prop ke setting $key; file lama dihapus bersama.
+    private function storeImage(FileVault $vault, string $prop, string $key, ?StoredFile $old): void
+    {
+        if (! $this->$prop) {
+            return;
+        }
+
+        try {
+            $file = $vault->store($this->$prop, self::MENU, public: true);
+        } catch (VaultException $exception) {
+            report($exception);
+            $this->$prop = null;
+
+            throw ValidationException::withMessages([$prop => $exception->getMessage()]);
+        }
+
+        DB::transaction(function () use ($vault, $file, $key, $old) {
+            Setting::put($key, $file->uuid);
+
+            if ($old) {
+                $vault->delete($old);
+            }
+        });
+    }
+
+    private function removeImage(FileVault $vault, string $key, ?StoredFile $file): void
+    {
+        // Setting dikosongkan juga bila barisnya sudah hilang, supaya tidak menautkan berkas yang 404.
+        DB::transaction(function () use ($vault, $key, $file) {
+            Setting::put($key, null);
+
+            if ($file) {
+                $vault->delete($file);
+            }
+        });
     }
 
     // Judul tab, sidebar, dan logo ada di luar komponen.

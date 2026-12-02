@@ -3,6 +3,8 @@
 use App\Http\Controllers\BackupDownloadController;
 use App\Http\Controllers\FileController;
 use App\Http\Controllers\LogoController;
+use App\Http\Controllers\PwaController;
+use App\Http\Controllers\VerifyEmailController;
 use App\Http\Middleware\LogPageView;
 use App\Livewire\Logs;
 use App\Livewire\Menus;
@@ -26,12 +28,17 @@ require __DIR__.'/auth.php';
 // Publik: logo tampil di halaman login.
 // Tanpa grup web: balasan yang di-cache publik tidak boleh membawa cookie sesi.
 Route::get('/logo', LogoController::class)->withoutMiddleware('web')->name('brand.logo');
+Route::get('/favicon', [LogoController::class, 'favicon'])->withoutMiddleware('web')->name('brand.favicon');
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->withoutMiddleware('web')->name('pwa.manifest');
+Route::get('/pwa/icon-{size}.png', [PwaController::class, 'icon'])->whereNumber('size')->withoutMiddleware('web')->name('pwa.icon');
 
 // Unduhan dicatat sendiri sebagai "download", jadi di luar pencatat halaman.
 Route::middleware(['auth', 'auth.session', 'active', '2fa'])->group(function () {
     Route::get('/files/{file:uuid}', [FileController::class, 'show'])->name('files.show');
     Route::get('/pengaturan/backup/{backup}/unduh', BackupDownloadController::class)
         ->whereNumber('backup')->middleware('access:backups,view')->name('backups.download');
+    Route::get('/verifikasi-email/{id}/{hash}', VerifyEmailController::class)
+        ->whereNumber('id')->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
 });
 
 // Semua halaman aplikasi masuk grup ini. Tambahkan middleware access:{menu},{aksi} per route.

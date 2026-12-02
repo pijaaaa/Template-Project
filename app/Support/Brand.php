@@ -34,4 +34,19 @@ class Brand
 
         return is_string($uuid) ? route('brand.logo', ['v' => $uuid]) : null;
     }
+
+    public static function favicon(): ?StoredFile
+    {
+        $uuid = Setting::get('favicon_file');
+
+        return is_string($uuid) ? StoredFile::firstWhere('uuid', $uuid) : null;
+    }
+
+    // Tanpa query atau dekripsi, seperti logoUrl(). Tanpa ikon dipakai logo.
+    public static function faviconUrl(): ?string
+    {
+        $uuid = rescue(fn () => Setting::get('favicon_file'), report: false);
+
+        return is_string($uuid) ? route('brand.favicon', ['v' => $uuid]) : static::logoUrl();
+    }
 }

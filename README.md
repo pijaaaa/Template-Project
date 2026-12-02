@@ -300,7 +300,7 @@ Pada pemasangan yang sudah ada, jalankan `php artisan migrate --seed` setelah me
 - Balasan login dan lupa password yang gagal ditahan minimal 500 ms (`timebox_duration` di `config/auth.php`).
 - Buka kunci darurat: `php artisan auth:unlock nama@contoh.test`, tambahkan `--ip=203.0.113.5` bila alamat IP-nya ikut terkunci.
 
-**Lupa password** butuh SMTP (`MAIL_*` di `.env`) dan queue worker (`composer dev` sudah menjalankannya; di server jalankan `php artisan queue:work`). Link dibuat dari `APP_URL`, berlaku 60 menit, dan tidak dikirim ke akun nonaktif. Di lokal, email muncul di Mailpit.
+**Lupa password** butuh SMTP (`MAIL_*` di `.env`) dan queue worker (`composer dev` sudah menjalankannya; di server jalankan `php artisan queue:work`). Link dibuat dari `APP_URL`, berlaku 60 menit, dan tidak dikirim ke akun nonaktif atau alamat yang belum terverifikasi (lihat **Email notifikasi**). Balasan halamannya sama untuk semua alamat, jadi tidak membocorkan alamat mana yang terdaftar. Di lokal, email muncul di Mailpit.
 
 **2FA** diaktifkan dari halaman Profil: pindai QR dengan Google Authenticator, masukkan kodenya, lalu simpan kode cadangan. Role dengan **Wajib 2FA** diarahkan ke Profil sampai 2FA-nya aktif. Jam server harus akurat, dan secretnya dienkripsi dengan `APP_KEY` (mengganti `APP_KEY` membuat 2FA harus direset).
 
@@ -314,7 +314,15 @@ App\Models\User::firstWhere('email', 'nama@contoh.test')->forceFill(['two_factor
 
 ## Email notifikasi
 
-**Pengaturan > Notifikasi** (awalnya hanya Super Admin) punya saklar untuk seluruh sistem dan saklar per modul; email terkirim hanya bila keduanya menyala. Bawaannya semua menyala. Email reset password dan email uji tetap terkirim. Tombol **Kirim email uji** mengirim ke alamat Anda sendiri; rincian kegagalan SMTP ada di `storage/logs`.
+**Pengaturan > Notifikasi** (awalnya hanya Super Admin) punya saklar untuk seluruh sistem dan saklar per modul; email terkirim hanya bila keduanya menyala. Bawaannya semua menyala. Email reset password dan email uji tidak mengikuti saklar.
+
+**Email hanya dikirim ke alamat yang terverifikasi**, yaitu pemiliknya sudah mengklik link bertanda tangan (berlaku 60 menit, hanya berfungsi saat pemilik alamat itu sedang login, dan mati sendiri bila alamatnya diganti). Ini berlaku untuk email modul (Akun, Keamanan, Backup) dan link reset password. Satu-satunya pengecualian: email "Akun Anda sudah dibuat", yang tetap dikirim ke alamat belum terverifikasi karena memuat tombol konfirmasi. Email uji tidak pernah dibatasi.
+
+- Mengganti email di **Profil** (meminta password saat ini) mengosongkan verifikasi dan langsung mengirim link ke alamat baru. Bila diganti oleh admin di halaman User, tidak ada yang dikirim: pemilik akun masuk lalu menekan **Kirim ulang link** di Profil (maksimal 3 kali per menit).
+- Akun yang sudah ada sebelum fitur ini, termasuk Super Admin awal (`superadmin@template.test`), belum terverifikasi sampai pemiliknya mengonfirmasi. Alamat `.test` hanya bisa dikonfirmasi di lokal lewat Mailpit; untuk pemakaian sungguhan, ganti dulu ke alamat nyata di Profil.
+- Halaman User menandai alamat yang belum terverifikasi. Bila email belum bisa dikirim, tandai dari server (lihat **Perintah darurat**).
+
+Tombol **Kirim email uji** mengirim ke alamat Anda sendiri; rincian kegagalan SMTP ada di `storage/logs`.
 
 | Modul | Email |
 |---|---|
@@ -333,6 +341,30 @@ Notifikasi lewat antrean, jadi queue worker harus hidup. Setelah mengubah nama s
 
 2. Buat kelas yang mewarisi `App\Notifications\ModuleNotification` dengan `module()` (mengembalikan `'laporan'`) dan `toMail()`.
 3. Kirim dengan `(new LaporanSiap)->sendTo($user);`. Saklar, antrean terenkripsi, user nonaktif, dan kegagalan pengiriman sudah ditangani. Jangan memuat password atau token di isinya.
+
+## Email lewat Gmail
+
+Tanpa perubahan kode; cukup isian `MAIL_*`. Gmail tidak menerima password Google biasa lewat SMTP, harus **App Password**. Nama menu Google bisa berbeda dari uraian ini; ikuti halaman resmi Google yang terbaru: https://support.google.com/accounts/answer/185833.
+
+1. Aktifkan **verifikasi 2 langkah** di akun Google. App Password baru tersedia sesudahnya, dan admin Google Workspace bisa menonaktifkannya.
+2. Buat **App Password** (16 karakter, tampil dengan spasi; ketik tanpa spasi). Jangan menempelkannya di chat, kode, atau commit.
+3. Login sebagai Super Admin, buka **Pengaturan > Environment** (meminta password), lalu isi:
+
+   | Key | Nilai |
+   |---|---|
+   | `MAIL_MAILER` | `smtp` |
+   | `MAIL_HOST` | `smtp.gmail.com` |
+   | `MAIL_PORT` | `587` |
+   | `MAIL_SCHEME` | kosong (STARTTLS); atau `smtps` dengan `MAIL_PORT=465` |
+   | `MAIL_USERNAME` | alamat Gmail |
+   | `MAIL_FROM_ADDRESS` | alamat Gmail yang sama |
+   | `MAIL_PASSWORD` | App Password |
+
+   Bila password lama tersimpan, ketik ulang `MAIL_PASSWORD` saat host, port, atau skema berubah (misalnya pindah dari Mailpit).
+4. Verifikasi akun pertama: masuk, buka **Profil**, ganti email ke alamat nyata (atau tekan **Kirim ulang link** bila sudah nyata), lalu klik link di emailnya. Link ini lewat antrean, jadi queue worker harus hidup.
+5. Tekan **Kirim email uji** di **Pengaturan > Notifikasi** (atau Go-live); email uji dikirim langsung ke email akun yang sedang login, dan berhasilnya juga memenuhi pemeriksaan email di Go-live.
+
+Gmail membatasi pengiriman (sekitar 500 penerima per hari untuk akun pribadi) dan menulis ulang pengirim menjadi akun yang dipakai login.
 
 ## Mode maintenance
 
@@ -489,7 +521,7 @@ app(FileVault::class)->delete($file);
 
 ## Nama, logo, dan warna
 
-Diatur di **Pengaturan > Tampilan** (awalnya hanya Super Admin). Warna pilihan menjadi variabel `--ui-*`; yang kurang terbaca digeser terang-gelapnya, dan mode gelap diturunkan otomatis. Untuk menambah warna yang bisa diatur: token di `tokens.css`, lalu `KEYS`, `LABELS`, `PRESETS`, dan `tokens()` di `App\Support\Palette`.
+Diatur di **Pengaturan > Tampilan** (awalnya hanya Super Admin). Ikon tab browser diunggah terpisah (PNG, JPG, atau WebP, maksimal 512 KB dan 512 x 512 piksel); tanpa ikon dipakai logo, tanpa logo dipakai ikon bawaan browser. Warna pilihan menjadi variabel `--ui-*`; yang kurang terbaca digeser terang-gelapnya, dan mode gelap diturunkan otomatis. Untuk menambah warna yang bisa diatur: token di `tokens.css`, lalu `KEYS`, `LABELS`, `PRESETS`, dan `tokens()` di `App\Support\Palette`.
 
 ## Design system
 
@@ -515,6 +547,7 @@ Daftar berhalaman memakai `paginate()` di komponen Livewire (trait `WithPaginati
 | `x-ui.alert` | `<x-ui.alert variant="warning" title="Perhatian">Periksa isian.</x-ui.alert>` (variant: `info`, `success`, `warning`, `danger`) |
 | `x-ui.page-header` | `<x-ui.page-header title="Pengguna" description="Daftar akun" />` (slot opsional `actions`) |
 | `x-ui.empty-state` | `<x-ui.empty-state title="Belum ada data" icon="inbox" />` (slot opsional `action`) |
+| `x-ui.columns` | `<x-ui.columns><x-ui.card title="A">...</x-ui.card><x-ui.card title="B">...</x-ui.card></x-ui.columns>` (satu kolom, dua kolom mulai lebar `xl`; hanya untuk halaman berisi panjang seperti Environment dan Go-live. Halaman form memakai satu kolom di tengah: `class="mx-auto max-w-3xl space-y-6"`) |
 | `x-ui.nav-item` | `<x-ui.nav-item :href="route('dashboard')" icon="layout-dashboard" :active="true">Dashboard</x-ui.nav-item>` |
 | `x-ui.theme-switcher` | `<x-ui.theme-switcher />` (sudah ada di kedua layout; pilihan user yang login tersimpan di akunnya) |
 | `x-ui.modal` | `<x-ui.modal name="ubah" title="Ubah data">... <x-slot:footer><x-ui.button wire:click="save">Simpan</x-ui.button> </x-slot:footer> </x-ui.modal>` |
@@ -596,6 +629,8 @@ Dijalankan dari folder proyek di server.
 | Backup manual | `php artisan backup:run` |
 | Backup ditolak "sedang berjalan" padahal tidak | `php artisan cache:clear --locks` |
 | Worker masih memakai kode atau pengaturan lama | `php artisan queue:restart` |
+| Alamat email user perlu ditandai terverifikasi | `php artisan tinker`, lalu `App\Models\User::firstWhere('email', 'nama@contoh.test')->markEmailAsVerified();` |
+| Super Admin terkunci dan tidak bisa menerima email | `php artisan tinker`, lalu `App\Models\User::firstWhere('email', 'nama@contoh.test')->forceFill(['password' => 'password-baru-yang-kuat'])->save();` (password di-hash otomatis oleh model; tidak mengeluarkan sesi mana pun, jadi ganti lagi di Profil sesudahnya) |
 
 ## Batasan yang diketahui
 
@@ -609,4 +644,9 @@ Dijalankan dari folder proyek di server.
 - Salinan `sebelum-rollback-*.env` dari skrip darurat tidak dibersihkan otomatis (berisi rahasia).
 - Go-live: pemeriksaan storage hanya mewakili user web, HTTPS hanya membaca `APP_URL`, dan tiap aksi di halaman itu memakan sekitar 2 detik.
 - `php artisan test --parallel` tidak didukung. Log aktivitas tidak dihapus otomatis.
+- Email yang diganti admin tidak mengirim link konfirmasi; pemilik menekannya sendiri di Profil. Akun lama harus dikonfirmasi ulang. Pengiriman lewat Gmail sungguhan belum diuji.
 - Setelah mengurutkan menu dengan tombol, halaman dimuat ulang dan fokus keyboard kembali ke awal.
+
+## Aplikasi di HP (PWA)
+
+Sistem bisa dipasang di layar utama HP: manifest (`/manifest.webmanifest`), ikon 192/512 px dari Ikon tab (atau logo, atau kotak warna utama), dan `public/sw.js` tanpa cache. Di Android buka lewat Chrome lalu pilih "Pasang aplikasi"; di iPhone lewat Safari "Tambah ke Layar Utama". Syarat browser: alamat harus HTTPS (localhost dikecualikan). Tidak ada mode offline, jadi data login tidak tersimpan di perangkat.

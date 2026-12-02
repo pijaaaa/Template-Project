@@ -168,7 +168,7 @@ it('mengenali kunci rahasia yang umum', function (string $key) {
     expect(Activity::isSecret($key))->toBeTrue();
 })->with([
     'password', 'DB_PASSWORD', 'db_pass', 'mail_api_key', 'OPENAI_API_KEY', 'APP_KEY', 'AWS_SECRET_ACCESS_KEY', 'aws_access_key_id',
-    'private_key', 'DATABASE_URL', 'REDIS_URL', 'MAIL_URL', 'sentry_dsn', 'smtp_credentials', 'api_token', 'two_factor_recovery_codes', 'mail.password',
+    'private_key', 'DATABASE_URL', 'REDIS_URL', 'MAIL_URL', 'sentry_dsn', 'smtp_credentials', 'api_token', 'two_factor_recovery_codes', 'mail.password', 'signature',
 ]);
 
 it('tidak menyamarkan kunci biasa', function (string $key) {

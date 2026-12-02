@@ -93,6 +93,13 @@
         </x-ui.empty-state>
     </x-ui.card>
 
+    <x-ui.card title="Kolom">
+        <x-ui.columns>
+            <x-ui.card title="Kiri"><p class="text-sm text-muted">Satu kolom, dua kolom mulai lebar xl.</p></x-ui.card>
+            <x-ui.card title="Kanan"><p class="text-sm text-muted">Kartu selebar penuh memakai xl:col-span-2.</p></x-ui.card>
+        </x-ui.columns>
+    </x-ui.card>
+
     <x-ui.card title="Item menu">
         <nav aria-label="Contoh item menu" class="max-w-64 space-y-1 rounded-card bg-sidebar p-3 text-sidebar-fg">
             <x-ui.nav-item :href="route('komponen')" icon="blocks" :active="true">Menu aktif</x-ui.nav-item>

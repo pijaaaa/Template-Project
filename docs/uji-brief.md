@@ -15,10 +15,10 @@ Arti hasil: **lolos** = dicoba dan sesuai; **sebagian** = ada bagian yang belum 
 | 5 | Template untuk proyek berikutnya | Uji pasang oleh pihak yang hanya diberi salinan proyek dan README (lihat bawah) | lolos | `Security/` |
 | 6 | Backup database penuh | Dibuat dari layar, dikerjakan queue worker, diunduh sesudah password, dihapus; restore ke database kosong dicoba di Fase 7 | lolos | `Backup/` |
 | 7 | Log aktivitas | Perubahan user mencatat pelaku, waktu, metode, URL, IP, perangkat, nilai sebelum dan sesudah; password tidak muncul | lolos | `Activity/` |
-| 8 | 2FA Google Authenticator | Diaktifkan dengan password, QR tampil, kode dikonfirmasi, 8 kode cadangan, login meminta kode. Kode dibuat oleh pustaka TOTP, **bukan dipindai dari ponsel** | sebagian | `Auth/TwoFactorTest` |
+| 8 | 2FA Google Authenticator | Diaktifkan dengan password, QR tampil, kode dikonfirmasi, 8 kode cadangan, login meminta kode. Kode dibuat oleh pustaka TOTP. Pemilik mencobanya 2 Desember 2026 dengan Google Authenticator di ponsel | lolos | `Auth/TwoFactorTest` |
 | 9 | Library untuk proyek mendatang | Chart.js, SweetAlert2, Tom Select, Flatpickr termuat di browser; Excel dan PDF diuji lewat test | lolos | `LibrariesTest` |
-| 10 | Go-live checklist | Staging dan production menampilkan status dan cara memperbaiki; item manual tercatat. Belum dijalankan di server sungguhan | sebagian | `GoLive/` |
-| 11 | Captcha dengan saklar | Jawaban salah ditolak; saklar mati menghilangkan captcha. **Jawaban benar di browser belum diuji** (harus diketik manusia) | sebagian | `Auth/CaptchaTest` |
+| 10 | Go-live checklist | Staging dan production menampilkan status dan cara memperbaiki; item manual tercatat. Belum dijalankan di server sungguhan: staging dan production ditunda oleh pemilik | sebagian | `GoLive/` |
+| 11 | Captcha dengan saklar | Jawaban salah ditolak; saklar mati menghilangkan captcha. Pemilik mengetik kode yang benar pada 2 Desember 2026 | lolos | `Auth/CaptchaTest` |
 | 12 | Unggahan terenkripsi | Logo yang diunggah: isi di disk bukan PNG, nama, tipe, dan path di database tidak terbaca, dekripsi menghasilkan PNG; kunci tidak terlacak git | lolos | `Files/` |
 | 13 | Mode maintenance | Tamu dan user lain mendapat halaman 503; login non-Super Admin ditolak; Super Admin bisa masuk dan mematikan | lolos | `Maintenance/` |
 | 14 | Editor `.env` dengan rollback | Rahasia tidak ditampilkan; password database salah ditolak dan file tidak berubah. Simpan dan rollback dicoba di Fase 7 | lolos | `Env/` |
@@ -54,6 +54,14 @@ Belum diuji: pembaca layar, browser selain Chromium, dan ponsel fisik.
 
 ## Tugas manual pemilik
 
-- [ ] Login dengan captcha menyala, ketik kode yang benar.
-- [ ] Aktifkan 2FA, pindai QR dengan Google Authenticator di ponsel, lalu login memakai kodenya.
-- [ ] Jalankan Go-live checklist di server staging dan production.
+- [x] Login dengan captcha menyala, ketik kode yang benar (2 Desember 2026).
+- [x] Aktifkan 2FA, pindai QR dengan Google Authenticator di ponsel, lalu login memakai kodenya (2 Desember 2026).
+- [ ] Jalankan Go-live checklist di server staging dan production (ditunda oleh pemilik).
+- [ ] Kirim email uji lewat Gmail sungguhan dan konfirmasi satu alamat (butuh App Password pemilik).
+
+## Email terverifikasi (2 Desember 2026)
+
+Email notifikasi dan link reset password hanya ke alamat yang sudah dikonfirmasi lewat link bertanda tangan (lihat README, **Email notifikasi**).
+
+- Ditutup test: `tests/Feature/Auth/EmailVerificationTest.php` (verifikasi, link bertanda tangan, email modul dan reset password ke alamat belum terverifikasi) dan `tests/Feature/ProfileTest.php` (ganti email di Profil, kirim ulang link), ditambah `Master/UserTest` dan `Security/RouteGuardTest`.
+- **Tidak diuji:** pengiriman lewat Gmail sungguhan, karena butuh App Password milik pemilik. Hanya Mailpit lokal dan test otomatis.

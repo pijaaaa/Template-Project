@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\Concerns\FlushesAccess;
 use App\Models\Concerns\LogsActivity;
 use App\Notifications\ResetPasswordQueued;
+use App\Notifications\VerifyEmailAddress;
 use App\Services\Access;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -16,6 +17,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\TwoFactorAuthenticatable;
@@ -32,6 +34,11 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::updating(function (User $user) {
+            // Alamat baru belum dibuktikan milik penggunanya, kecuali pemanggil mengisi verifikasinya sendiri.
+            if ($user->isDirty('email') && ! $user->isDirty('email_verified_at')) {
+                $user->email_verified_at = null;
+            }
+
             if ($user->isDirty('role_id') || ($user->isDirty('is_active') && ! $user->is_active)) {
                 $user->protectLastSuperAdmin();
             }
@@ -51,12 +58,34 @@ class User extends Authenticatable
         return DB::transaction(fn () => parent::delete());
     }
 
-    // User nonaktif tidak dikirimi link; balasan halamannya tetap sama.
+    // User nonaktif atau belum terverifikasi tidak dikirimi link; balasan halamannya tetap sama.
     public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
     {
-        if ($this->is_active) {
+        if ($this->is_active && $this->hasVerifiedEmail()) {
             $this->notify(new ResetPasswordQueued($token));
         }
+    }
+
+    public function hasVerifiedEmail(): bool
+    {
+        return $this->email_verified_at !== null;
+    }
+
+    // Tanpa event: log "email_verified" dicatat pemanggil, jadi tidak ada log perubahan ganda.
+    public function markEmailAsVerified(): void
+    {
+        $this->forceFill(['email_verified_at' => now()])->saveQuietly();
+    }
+
+    /** Hash memuat alamat, jadi link mati sendiri bila alamat diganti sesudah dikirim. */
+    public function emailVerificationUrl(): string
+    {
+        return URL::temporarySignedRoute('verification.verify', now()->addMinutes(60), ['id' => $this->getKey(), 'hash' => sha1($this->email)]);
+    }
+
+    public function sendEmailVerificationLink(): void
+    {
+        rescue(fn () => $this->notify(new VerifyEmailAddress));
     }
 
     /** Cocok persis tanpa beda besar-kecil: collation MySQL menyamakan huruf beraksen. */

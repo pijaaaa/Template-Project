@@ -14,4 +14,10 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 class ResetPasswordQueued extends ResetPassword implements ShouldBeEncrypted, ShouldQueue
 {
     use Queueable;
+
+    // Diperiksa lagi oleh worker: alamat bisa diganti atau user dinonaktifkan sesudah email diantrekan.
+    public function shouldSend(object $notifiable, string $channel): bool
+    {
+        return $notifiable->is_active && $notifiable->hasVerifiedEmail();
+    }
 }

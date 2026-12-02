@@ -288,3 +288,25 @@ it('menolak simpan diri sendiri tanpa field status', function () {
 
     expect($saya->fresh()->name)->toBe($saya->name);
 });
+
+it('menandai user yang emailnya belum terverifikasi', function () {
+    pengelola(['view']);
+    User::factory()->unverified()->create(['name' => 'Belum Ada']);
+
+    Livewire::test(Index::class)->assertSee('Belum terverifikasi');
+
+    User::query()->update(['email_verified_at' => now()]);
+    Livewire::test(Index::class)->assertDontSee('Belum terverifikasi');
+});
+
+it('admin mengganti email orang lain: kembali belum terverifikasi dan tidak mengirim link', function () {
+    Illuminate\Support\Facades\Notification::fake();
+    pengelola();
+    $target = User::factory()->create(['role_id' => roleDengan()->id]);
+
+    Livewire::test(Index::class)->call('edit', $target->id)
+        ->set('form.email', 'ganti@contoh.test')->call('save')->assertHasNoErrors();
+
+    expect($target->fresh()->email)->toBe('ganti@contoh.test')->and($target->fresh()->hasVerifiedEmail())->toBeFalse();
+    Illuminate\Support\Facades\Notification::assertNothingSent();
+});

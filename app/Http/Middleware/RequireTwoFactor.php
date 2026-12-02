@@ -13,7 +13,7 @@ class RequireTwoFactor
     {
         $user = $request->user();
 
-        if ($user && $user->role->require_2fa && ! $user->hasEnabledTwoFactorAuthentication() && ! $request->routeIs('profile', 'theme')) {
+        if ($user && $user->role->require_2fa && ! $user->hasEnabledTwoFactorAuthentication() && ! $request->routeIs('profile', 'theme', 'verification.verify')) {
             return redirect()->route('profile');
         }
 
