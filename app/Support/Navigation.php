@@ -43,6 +43,19 @@ class Navigation
         return $items;
     }
 
+    /** Menu untuk layout: milik user yang login, ditambah halaman contoh saat pengembangan. */
+    public static function current(): array
+    {
+        $menu = auth()->check() ? self::for(auth()->user()) : [];
+
+        // Halaman contoh bukan bagian dari tabel menu: hanya ada saat pengembangan.
+        if (app()->environment('local', 'testing') && Route::has('komponen')) {
+            $menu[] = ['label' => 'Komponen', 'icon' => 'blocks', 'url' => route('komponen'), 'active' => request()->routeIs('komponen'), 'children' => []];
+        }
+
+        return $menu;
+    }
+
     /** Halaman yang bisa dipasang pada menu: GET bernama, tanpa parameter wajib, butuh login. */
     public static function routeOptions(): array
     {

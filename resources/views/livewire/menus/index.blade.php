@@ -4,9 +4,10 @@
 @endphp
 
 <div class="space-y-6">
-    <x-ui.page-header title="Menu" description="Atur isi dan urutan sidebar. Menu baru hanya terlihat oleh role yang diberi hak lihat.">
+    <x-ui.page-header title="Menu" description="Atur isi dan urutan menu. Menu baru hanya terlihat oleh role yang diberi hak lihat.">
         @can('access', ['menus', 'create'])
             <x-slot:actions>
+                <x-ui.button variant="secondary" wire:click="createParent"><x-lucide-folder-plus class="size-4" aria-hidden="true" /> Tambah menu induk</x-ui.button>
                 <x-ui.button wire:click="create"><x-lucide-plus class="size-4" aria-hidden="true" /> Tambah menu</x-ui.button>
             </x-slot:actions>
         @endcan
@@ -30,16 +31,20 @@
         @endforeach
     </ul>
 
-    <x-ui.modal name="menu-form" :title="$editingId ? 'Ubah menu' : 'Tambah menu'">
+    <x-ui.modal name="menu-form" :title="$editingId ? 'Ubah menu' : ($parentOnly ? 'Tambah menu induk' : 'Tambah menu')">
         <form id="menu-form" wire:submit="save" class="space-y-4">
             <x-ui.input wire:model="form.name" label="Nama menu" autocomplete="off" required />
             <x-ui.input wire:model="form.icon" label="Ikon" hint="Nama ikon dari lucide.dev, misalnya file-text." autocomplete="off" required />
-            <x-ui.select wire:model="form.route" label="Halaman" placeholder="Tanpa halaman (grup)" :options="$routes" :disabled="$locked" />
-            <x-ui.select wire:model="form.parent_id" label="Induk" placeholder="Tingkat atas" :options="$parents" :disabled="$locked" />
-            @if ($locked)
-                <p class="text-sm text-muted">Menu bawaan sistem: halaman dan induknya tidak bisa diubah.</p>
+            @if ($parentOnly)
+                <p class="text-sm text-muted">Menu induk belum tampil di menu sampai diisi: ubah menu lain, lalu pilih induk ini.</p>
+            @else
+                <x-ui.select wire:model="form.route" label="Halaman" placeholder="Tanpa halaman (grup)" :options="$routes" :disabled="$locked" />
+                <x-ui.select wire:model="form.parent_id" label="Induk" placeholder="Tingkat atas" :options="$parents" :disabled="$locked && blank($form['route'])" />
+                @if ($locked)
+                    <p class="text-sm text-muted">Menu bawaan sistem: halamannya tidak bisa diubah.</p>
+                @endif
             @endif
-            <x-ui.toggle wire:model="form.is_visible" label="Tampilkan di sidebar" />
+            <x-ui.toggle wire:model="form.is_visible" label="Tampilkan di menu" />
         </form>
 
         <x-slot:footer>

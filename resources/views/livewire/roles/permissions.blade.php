@@ -16,6 +16,19 @@
     @endif
 
     <form wire:submit="save" class="space-y-4">
+        @if ($canSave)
+            {{-- Status dihitung di browser agar ikut centang manual yang belum dikirim ke server. --}}
+            <div class="flex flex-wrap items-center gap-x-3">
+                <label class="flex min-h-10 items-center gap-2 text-sm font-semibold">
+                    <input type="checkbox" class="size-5 shrink-0 accent-button" autocomplete="off" aria-describedby="beri-semua-bantuan"
+                        x-bind:checked="@js($changeable).every(([menu, action]) => $wire.matrix[menu]?.[action])"
+                        wire:change="toggleAll($event.target.checked)">
+                    Beri semua hak
+                </label>
+                <p id="beri-semua-bantuan" class="text-sm text-muted">Hanya hak yang Anda miliki. Tekan Simpan hak akses.</p>
+            </div>
+        @endif
+
         <x-ui.table label="Matriks hak akses">
             <x-slot:head>
                 <th scope="col">Menu</th>

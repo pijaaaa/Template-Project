@@ -27,10 +27,21 @@ class Index extends Component
     #[Locked]
     public ?int $editingId = null;
 
+    /** Form "menu induk": tanpa halaman dan tanpa induk. */
+    #[Locked]
+    public bool $parentOnly = false;
+
+    public function createParent(): void
+    {
+        $this->create();
+        $this->parentOnly = true;
+        $this->form['icon'] = 'folder';
+    }
+
     public function create(): void
     {
         $this->allow('create');
-        $this->reset('form', 'editingId');
+        $this->reset('form', 'editingId', 'parentOnly');
         $this->resetValidation();
         $this->dispatch('open-modal', name: 'menu-form');
     }
@@ -40,6 +51,7 @@ class Index extends Component
         $this->allow('update');
         $menu = $this->find($id);
 
+        $this->reset('parentOnly');
         $this->editingId = $menu->id;
         $this->form = [
             'name' => $menu->name,
@@ -69,12 +81,25 @@ class Index extends Component
             'form.is_visible' => ['boolean'],
         ];
 
-        // Menu sistem dipakai kode: route dan induknya tidak bisa diubah.
-        if (! $menu->is_system) {
+        // Menu sistem dipakai kode: halamannya tidak bisa diubah.
+        if (! $this->parentOnly && ! $menu->is_system) {
             $rules['form.route'] = ['nullable', Rule::in(array_keys(Navigation::routeOptions())), Rule::prohibitedIf($hasChildren)];
+        }
+
+        // Tanpa rule, nilai kiriman client tidak ikut tersimpan.
+        if (! $this->parentOnly) {
             // Induk harus grup tingkat atas, bukan diri sendiri; menu yang punya anak tidak bisa diberi induk.
             $rules['form.parent_id'] = ['bail', 'nullable', 'integer', Rule::prohibitedIf($hasChildren), Rule::exists('menus', 'id')
-                ->whereNull('parent_id')->whereNull('route')->whereNot('id', $menu->id ?? 0)];
+                ->whereNull('parent_id')->whereNull('route')->whereNot('id', $menu->id ?? 0),
+                function (string $attribute, mixed $value, Closure $fail) use ($menu) {
+                    $route = $menu->is_system ? $menu->route : ($this->form['route'] ?? '');
+                    // Data lama (grup yang sudah jadi anak) tetap bisa disimpan selama halaman dan induknya tidak berubah.
+                    $unchanged = $menu->exists && $menu->route === null && $menu->parent_id === (int) $value;
+
+                    if (blank($route) && ! $unchanged) {
+                        $fail('Menu tanpa halaman (grup) tidak bisa diberi induk.');
+                    }
+                }];
         }
 
         $data = $this->validate($rules)['form'];

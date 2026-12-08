@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -112,7 +113,7 @@ class Profile extends Component
     public function savePassword(): void
     {
         $this->checkCurrentPassword('current_password');
-        $data = $this->validate(['password' => ['required', 'string', 'min:8', 'confirmed']]);
+        $data = $this->validate(['password' => ['required', 'string', Password::default(), 'confirmed']]);
 
         auth()->user()->update(['password' => $data['password']]);
         auth()->user()->keepCurrentSession();

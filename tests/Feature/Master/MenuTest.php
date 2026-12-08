@@ -2,6 +2,7 @@
 
 use App\Livewire\Menus\Index;
 use App\Models\Menu;
+use App\Models\RoleMenuPermission;
 use App\Models\User;
 use App\Support\Navigation;
 use Database\Seeders\MenuSeeder;
@@ -85,12 +86,12 @@ it('tidak membuat tingkat tiga atau menu menjadi induk dirinya', function () {
     expect($grup->fresh()->parent_id)->toBeNull();
 });
 
-it('hanya mengubah nama, ikon, dan tampil pada menu sistem', function () {
+it('tidak mengubah halaman menu sistem', function () {
     $users = sistem('users');
 
     Livewire::test(Index::class)->call('edit', $users->id)
         ->set('form.name', 'Pengguna')->set('form.icon', 'circle')->set('form.is_visible', false)
-        ->set('form.route', 'dashboard')->set('form.parent_id', '')
+        ->set('form.route', 'dashboard')
         ->call('save')->assertHasNoErrors();
 
     expect($users->fresh()->only('name', 'icon', 'is_visible', 'route', 'parent_id', 'key'))->toBe([
@@ -104,6 +105,7 @@ it('menjaga menu di model', function () {
 
     expect(fn () => $users->update(['route' => 'dashboard']))->toThrow(ValidationException::class)
         ->and(fn () => $users->fresh()->update(['key' => 'lain']))->toThrow(ValidationException::class)
+        ->and(fn () => $users->fresh()->update(['is_system' => false]))->toThrow(ValidationException::class)
         ->and(fn () => $users->fresh()->delete())->toThrow(ValidationException::class);
 });
 
@@ -154,7 +156,7 @@ it('menolak aksi menu tanpa hak walau dipanggil langsung', function (string $met
 
     expect(urutan(sistem('master')->id))->toBe($sebelum)->and(Menu::count())->toBe(count(MenuSeeder::MENUS));
 })->with([
-    ['create', []], ['edit', ['id']], ['save', []], ['delete', ['id']], ['move', ['id', 0]],
+    ['create', []], ['createParent', []], ['edit', ['id']], ['save', []], ['delete', ['id']], ['move', ['id', 0]],
 ]);
 
 it('menolak induk berbentuk array tanpa error server', function () {
@@ -162,4 +164,74 @@ it('menolak induk berbentuk array tanpa error server', function () {
         ->set('form.parent_id', [sistem('master')->id])->call('save')->assertHasErrors('form.parent_id');
 
     expect(Menu::count())->toBe(count(MenuSeeder::MENUS));
+});
+
+it('menolak induk tanpa isian halaman tanpa error server', function () {
+    Livewire::test(Index::class)->call('create')
+        ->set('form', ['name' => 'Uji', 'icon' => 'circle', 'parent_id' => sistem('master')->id, 'is_visible' => true])
+        ->call('save')->assertHasErrors('form.parent_id');
+
+    expect(Menu::count())->toBe(count(MenuSeeder::MENUS));
+});
+
+it('menambah menu induk tanpa halaman dan tanpa induk walau request dipalsukan', function () {
+    Livewire::test(Index::class)->call('createParent')->assertDispatched('open-modal', name: 'menu-form')
+        ->assertSee('belum tampil di menu')->assertDontSee('Tanpa halaman (grup)')
+        ->set('form.name', 'Laporan')->set('form.icon', 'folder')
+        ->set('form.route', 'dashboard')->set('form.parent_id', sistem('master')->id)
+        ->call('save')->assertHasNoErrors();
+
+    expect(sistem('kustom-laporan')->only('route', 'parent_id', 'is_system'))->toBe(['route' => null, 'parent_id' => null, 'is_system' => false]);
+
+    // Mode induk tidak terbawa ke form berikutnya.
+    Livewire::test(Index::class)->call('createParent')->call('create')->assertSee('Tanpa halaman (grup)')
+        ->call('createParent')->call('edit', sistem('users')->id)->assertSee('Tanpa halaman (grup)');
+});
+
+it('memindahkan menu sistem ke induk lain tanpa mengubah hak, dan seeder tidak mengembalikannya', function () {
+    $induk = Menu::factory()->create(['key' => 'grup']);
+    $users = sistem('users');
+    $hak = fn () => RoleMenuPermission::orderBy('id')->get()->toArray();
+    $sebelum = $hak();
+
+    Livewire::test(Index::class)->call('edit', $users->id)->set('form.parent_id', $induk->id)->call('save')->assertHasNoErrors();
+    Livewire::test(Index::class)->call('edit', sistem('dashboard')->id)->set('form.parent_id', $induk->id)->call('save')->assertHasNoErrors();
+    $this->seed(MenuSeeder::class);
+
+    expect($users->fresh()->only('parent_id', 'route', 'key'))->toBe(['parent_id' => $induk->id, 'route' => 'users.index', 'key' => 'users'])
+        ->and(sistem('dashboard')->parent_id)->toBe($induk->id)
+        ->and($hak())->toBe($sebelum);
+
+    Livewire::test(Index::class)->call('edit', $users->id)->set('form.parent_id', '')->call('save')->assertHasNoErrors();
+    expect($users->fresh()->parent_id)->toBeNull();
+});
+
+it('menolak menu tanpa halaman menjadi anak', function () {
+    $induk = sistem('master')->id;
+    $kosong = Menu::factory()->create(['key' => 'kosong']);
+    $anak = Menu::factory()->create(['key' => 'anak', 'parent_id' => $induk, 'route' => 'dashboard']);
+
+    Livewire::test(Index::class)->call('create')->set('form.name', 'Uji')->set('form.parent_id', $induk)
+        ->call('save')->assertHasErrors('form.parent_id');
+    Livewire::test(Index::class)->call('edit', $kosong->id)->set('form.parent_id', $induk)->call('save')->assertHasErrors('form.parent_id');
+    Livewire::test(Index::class)->call('edit', $anak->id)->set('form.route', '')->call('save')->assertHasErrors('form.parent_id');
+    // Grup bawaan juga: kalau jadi anak, anak barunya dari seeder akan menjadi tingkat tiga.
+    $grupBawaan = Menu::factory()->create(['key' => 'grup']);
+    Menu::where('parent_id', sistem('settings')->id)->update(['parent_id' => null]);
+    Livewire::test(Index::class)->call('edit', sistem('settings')->id)->set('form.parent_id', $grupBawaan->id)
+        ->call('save')->assertHasErrors('form.parent_id');
+
+    expect($kosong->fresh()->parent_id)->toBeNull()->and($anak->fresh()->route)->toBe('dashboard')
+        ->and(sistem('settings')->parent_id)->toBeNull();
+});
+
+it('tetap bisa mengubah nama menu tanpa halaman yang sudah menjadi anak', function () {
+    $lama = Menu::factory()->create(['key' => 'lama', 'parent_id' => sistem('master')->id]);
+
+    Livewire::test(Index::class)->call('edit', $lama->id)->set('form.name', 'Baru')->set('form.icon', 'folder')
+        ->call('save')->assertHasNoErrors();
+    Livewire::test(Index::class)->call('edit', $lama->id)->set('form.parent_id', sistem('settings')->id)
+        ->call('save')->assertHasErrors('form.parent_id');
+
+    expect($lama->fresh()->only('name', 'icon', 'parent_id'))->toBe(['name' => 'Baru', 'icon' => 'folder', 'parent_id' => sistem('master')->id]);
 });

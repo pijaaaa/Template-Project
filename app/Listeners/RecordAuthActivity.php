@@ -11,7 +11,10 @@ use Illuminate\Auth\Events\CurrentDeviceLogout;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Laravel\Fortify\Events\TwoFactorAuthenticationChallenged;
 use Laravel\Fortify\Events\TwoFactorAuthenticationFailed;
 
@@ -49,6 +52,18 @@ class RecordAuthActivity
         }
 
         if ($event->user instanceof User) {
+            // Cookie recaller yang terlanjur terbit ikut mati, agar tidak bisa merebut sesi baru.
+            if ($event instanceof Login) {
+                Auth::guard($event->guard)->getProvider()->updateRememberToken($event->user, Str::random(60));
+            }
+
+            // Satu akun satu sesi. Aman bagi sesi baru: ID-nya sudah diganti dan barisnya baru ditulis di akhir request.
+            // shortcut: dua login yang benar-benar bersamaan bisa sama-sama bertahan; bila itu penting, kunci per user.
+            if ($event instanceof Login && config('session.driver') === 'database') {
+                DB::connection(config('session.connection'))->table(config('session.table'))
+                    ->where('user_id', $event->user->id)->delete();
+            }
+
             $action = $event instanceof Login ? 'login' : 'logout';
 
             $this->write($action, "{$event->user->name} $action", $event instanceof Login ? 'success' : 'logout', $event->user->email, $event->user);

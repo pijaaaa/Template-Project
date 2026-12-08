@@ -285,6 +285,8 @@ composer test
 
 Menu muncul untuk Super Admin dan role yang diberi hak. Hak diatur di halaman Role (matriks) dan User (hak khusus); user hanya bisa mengelola orang dan role yang haknya tercakup haknya sendiri.
 
+Menu bertingkat dua: buat grupnya lewat **Tambah menu induk** di halaman Menu, lalu ubah menu lain dan pilih induk itu. Menu bawaan boleh dipindah antar induk; halamannya tetap terkunci.
+
 - Halaman yang harus selalu hanya Super Admin: tambahkan trait `SuperAdminOnly`, lalu daftarkan di `HALAMAN_SUPER_ADMIN` pada `tests/Feature/Security/ActionGuardTest.php`.
 - Method yang hanya membaca (membuka rincian) didaftarkan di `HANYA_MEMBACA` pada test yang sama.
 - Route tanpa login atau tanpa `access:` harus ditulis di `tests/Feature/Security/RouteGuardTest.php` beserta alasannya.
@@ -310,7 +312,11 @@ Bila perangkat hilang: pakai salah satu kode cadangan, atau minta Super Admin me
 App\Models\User::firstWhere('email', 'nama@contoh.test')->forceFill(['two_factor_secret' => null, 'two_factor_recovery_codes' => null, 'two_factor_confirmed_at' => null])->save();
 ```
 
-**Sesi login** (Super Admin dan Admin) menampilkan sesi aktif beserta browser, sistem operasi, dan IP, jumlah gagal login, serta riwayat login yang disimpan permanen. Halaman ini membutuhkan `SESSION_DRIVER=database`.
+**Sesi login** (Super Admin dan Admin) menampilkan sesi aktif beserta browser, sistem operasi, dan IP, jumlah gagal login, serta riwayat login yang disimpan permanen. Tombol **Detail** menampilkan ringkasan akun, sesi aktif, dan 5 riwayat login terakhir seorang user (hanya baca). Halaman ini membutuhkan `SESSION_DRIVER=database`.
+
+**Satu akun satu sesi:** login baru mengakhiri sesi lain milik akun itu (juga membutuhkan `SESSION_DRIVER=database`). Tidak ada pilihan "ingat saya".
+
+**Password baru** (Profil, form User, reset) minimal 8 karakter, memuat huruf besar, huruf kecil, angka, dan simbol, serta bukan password umum. Password yang sudah tersimpan tidak terpengaruh.
 
 ## Email notifikasi
 
@@ -519,9 +525,11 @@ app(FileVault::class)->delete($file);
 - Nama asli, path, dan tipe file terenkripsi di database, jadi tidak bisa dicari lewat query. Simpan judul yang boleh dicari di tabel modulmu.
 - Unggahan sementara Livewire belum terenkripsi; yang tidak jadi disimpan dihapus oleh `files:clean-temp` tiap jam, jadi scheduler harus hidup.
 
-## Nama, logo, dan warna
+## Nama, logo, template, dan warna
 
 Diatur di **Pengaturan > Tampilan** (awalnya hanya Super Admin). Ikon tab browser diunggah terpisah (PNG, JPG, atau WebP, maksimal 512 KB dan 512 x 512 piksel); tanpa ikon dipakai logo, tanpa logo dipakai ikon bawaan browser. Warna pilihan menjadi variabel `--ui-*`; yang kurang terbaca digeser terang-gelapnya, dan mode gelap diturunkan otomatis. Untuk menambah warna yang bisa diatur: token di `tokens.css`, lalu `KEYS`, `LABELS`, `PRESETS`, dan `tokens()` di `App\Support\Palette`.
+
+Template tata letak dipilih di halaman yang sama dan berlaku untuk semua pengguna: sidebar (bawaan), navbar (menu di atas), ringkas (sidebar ikon saja), atau mengambang (sidebar berupa kartu). Di bawah lebar 1024 px semuanya memakai menu geser yang sama. Isi menu ada di `partials/menu.blade.php`; daftar template di `Brand::LAYOUTS`.
 
 ## Design system
 
@@ -630,7 +638,7 @@ Dijalankan dari folder proyek di server.
 | Backup ditolak "sedang berjalan" padahal tidak | `php artisan cache:clear --locks` |
 | Worker masih memakai kode atau pengaturan lama | `php artisan queue:restart` |
 | Alamat email user perlu ditandai terverifikasi | `php artisan tinker`, lalu `App\Models\User::firstWhere('email', 'nama@contoh.test')->markEmailAsVerified();` |
-| Super Admin terkunci dan tidak bisa menerima email | `php artisan tinker`, lalu `App\Models\User::firstWhere('email', 'nama@contoh.test')->forceFill(['password' => 'password-baru-yang-kuat'])->save();` (password di-hash otomatis oleh model; tidak mengeluarkan sesi mana pun, jadi ganti lagi di Profil sesudahnya) |
+| Super Admin terkunci dan tidak bisa menerima email | `php artisan tinker`, lalu `App\Models\User::firstWhere('email', 'nama@contoh.test')->forceFill(['password' => 'Ganti-Dengan-Password-Anda-1'])->save();` (ganti contohnya; password di-hash otomatis oleh model; tidak mengeluarkan sesi mana pun, jadi ganti lagi di Profil sesudahnya) |
 
 ## Batasan yang diketahui
 
@@ -639,7 +647,7 @@ Dijalankan dari folder proyek di server.
 - Hak ubah halaman Keamanan bisa diberikan ke role lain, termasuk untuk mematikan captcha atau melonggarkan batas login.
 - Dashboard belum memeriksa hak; pasang `access:dashboard` sebelum mengisinya dengan data.
 - Isian yang sengaja dipaksa dari browser ke properti teks bisa menghasilkan error 500.
-- Memendekkan lama kunci tidak memendekkan kunci yang sedang berjalan. Email "akun terkunci" tidak terkirim untuk ejaan beraksen atau penguncian kedua. Saat maintenance, cookie "ingat saya" tetap tercatat sebagai login berhasil.
+- Memendekkan lama kunci tidak memendekkan kunci yang sedang berjalan. Email "akun terkunci" tidak terkirim untuk ejaan beraksen atau penguncian kedua.
 - Hak ubah halaman Notifikasi bisa diberikan ke role lain, termasuk untuk mematikan email keamanan.
 - Salinan `sebelum-rollback-*.env` dari skrip darurat tidak dibersihkan otomatis (berisi rahasia).
 - Go-live: pemeriksaan storage hanya mewakili user web, HTTPS hanya membaca `APP_URL`, dan tiap aksi di halaman itu memakan sekitar 2 detik.

@@ -7,6 +7,7 @@ use App\Models\LoginHistory;
 use App\Models\User;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Locked;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -23,6 +24,17 @@ class Index extends Component
 
     public $event = '';
 
+    // Hanya ID yang disimpan; datanya diambil ulang saat render.
+    #[Locked]
+    public ?int $detailId = null;
+
+    public function detail(int $userId): void
+    {
+        $this->allow('view');
+        $this->detailId = User::findOrFail($userId)->id;
+        $this->dispatch('open-modal', name: 'user-detail');
+    }
+
     public function updated(string $property): void
     {
         if (in_array($property, ['user', 'event'], true)) {
@@ -36,6 +48,7 @@ class Index extends Component
         $event = is_string($this->event) && isset(LoginHistory::EVENTS[$this->event]) ? $this->event : null;
 
         return view('livewire.sessions.index', [
+            'detail' => $this->detailData(),
             'activeTotal' => $this->activeSessions()->count(),
             'failedTotal' => LoginHistory::where('event', 'failed')->count(),
             'users' => User::query()
@@ -47,7 +60,7 @@ class Index extends Component
                 ->paginate(10, pageName: 'user'),
             'sessions' => $this->activeSessions()
                 ->join('users', 'users.id', '=', 'sessions.user_id')
-                ->select('users.name', 'users.email', 'sessions.ip_address', 'sessions.user_agent', 'sessions.last_activity')
+                ->select('sessions.user_id', 'users.name', 'users.email', 'sessions.ip_address', 'sessions.user_agent', 'sessions.last_activity')
                 ->selectSub($this->lastLogin('sessions.user_id'), 'last_login')
                 ->orderByDesc('sessions.last_activity')->orderBy('sessions.id')
                 ->paginate(10, pageName: 'sesi'),
@@ -59,6 +72,22 @@ class Index extends Component
                 ->orderByDesc('created_at')->orderByDesc('id')
                 ->paginate(20, pageName: 'riwayat'),
         ]);
+    }
+
+    private function detailData(): ?array
+    {
+        $this->allow('view');
+        // User bisa terhapus sesudah modal dibuka: halaman tetap tampil.
+        $user = $this->detailId ? User::with('role')->find($this->detailId) : null;
+
+        return $user ? [
+            'user' => $user,
+            'lastLogin' => LoginHistory::where('user_id', $user->id)->where('event', 'success')->max('created_at'),
+            'failed' => LoginHistory::where('user_id', $user->id)->where('event', 'failed')->count(),
+            'sessions' => $this->activeSessions()->where('sessions.user_id', $user->id)
+                ->orderByDesc('last_activity')->get(['ip_address', 'user_agent', 'last_activity']),
+            'history' => LoginHistory::where('user_id', $user->id)->orderByDesc('created_at')->orderByDesc('id')->limit(5)->get(),
+        ] : null;
     }
 
     /** Sesi milik user yang belum kedaluwarsa. */

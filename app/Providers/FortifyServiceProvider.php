@@ -77,6 +77,10 @@ class FortifyServiceProvider extends ServiceProvider
      */
     private function authenticate(Request $request): ?User
     {
+        // Tidak ada "ingat saya": cookie recaller memasukkan perangkat lama lagi dan mengeluarkan sesi baru.
+        // Fortify membaca field ini sesudah callback, juga untuk disimpan ke tantangan 2FA.
+        $request->merge(['remember' => false]);
+
         $email = trim($request->string(Fortify::username())->toString());
 
         if (! $request->attributes->get('login.counted')) {

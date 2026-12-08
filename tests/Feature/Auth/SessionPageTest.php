@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\UserAgent;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\DB;
+use Livewire\Features\SupportLockedProperties\CannotUpdateLockedPropertyException;
 use Livewire\Livewire;
 
 const CHROME_WINDOWS = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -67,6 +68,45 @@ it('menampilkan sesi aktif tanpa pernah menampilkan ID sesi', function () {
     $this->get('/sesi')->assertOk()
         ->assertSee('Budi Santoso')->assertSee('10.9.8.7')->assertSee('Chrome 120')->assertSee('Windows 10')
         ->assertDontSee('10.6.6.6')->assertDontSee('sesi-rahasia')->assertDontSee('Putuskan');
+});
+
+it('menampilkan detail user tanpa ID sesi atau rahasia', function () {
+    $admin = userDengan(['sessions' => ['view']]);
+    $budi = userDengan(attributes: ['name' => 'Budi Santoso', 'email' => 'budi@contoh.test', 'is_active' => false, 'email_verified_at' => null]);
+    $secret = aktifkan2fa($budi);
+    sesi('sesi-rahasia-budi', $budi, ip: '10.9.8.7');
+    sesi('sesi-rahasia-lama', $budi, 500, ip: '10.6.6.6');
+    sesi('sesi-rahasia-lain', $admin, ip: '10.5.5.5');
+    foreach (range(1, 6) as $ke) {
+        $this->travelTo(now()->setDate(2026, 11, $ke)->setTime(8, 0), fn () => riwayat($ke === 6 ? 'success' : 'failed', $budi->email, $budi, "10.4.0.$ke"));
+    }
+
+    $this->actingAs($admin);
+    $halaman = Livewire::test(Index::class)
+        ->assertViewHas('detail', null)
+        ->call('detail', $budi->id)
+        ->assertDispatched('open-modal', name: 'user-detail')
+        ->assertSeeInOrder(['Budi Santoso', 'budi@contoh.test', 'Belum terverifikasi', $budi->role->name, 'Nonaktif', '2FA', 'Aktif', 'Terakhir login', '06-11-2026 08:00', 'Gagal login', '5']);
+
+    $detail = $halaman->viewData('detail');
+    expect($detail['sessions']->pluck('ip_address')->all())->toBe(['10.9.8.7'])
+        ->and($detail['history']->pluck('ip')->all())->toBe(['10.4.0.6', '10.4.0.5', '10.4.0.4', '10.4.0.3', '10.4.0.2']);
+
+    $halaman->assertDontSee('sesi-rahasia')->assertDontSee($secret)->assertDontSee($budi->password);
+    expect(json_encode($halaman->snapshot))->not->toContain('budi@contoh.test');
+});
+
+it('menolak detail untuk id tidak ada, tanpa hak lihat, dan id yang diubah klien', function () {
+    $admin = userDengan(['sessions' => ['view']]);
+    $budi = userDengan();
+    $this->actingAs($admin);
+
+    Livewire::test(Index::class)->call('detail', 999999)->assertNotFound();
+    expect(fn () => Livewire::test(Index::class)->set('detailId', $budi->id))->toThrow(CannotUpdateLockedPropertyException::class);
+
+    $halaman = Livewire::test(Index::class);
+    $this->actingAs(userDengan(['dashboard' => ['view']]));
+    $halaman->call('detail', $budi->id)->assertForbidden();
 });
 
 it('menyaring riwayat menurut user dan jenis, berhalaman', function () {

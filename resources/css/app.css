@@ -123,6 +123,65 @@ html:root .swal2-icon .swal2-success-ring {
     border-color: color-mix(in srgb, var(--swal-icon) 30%, transparent);
 }
 
+/* Template ringkas: mulai lg sidebar hanya ikon. Teks tetap terbaca pembaca layar, dan muncul sebagai
+   tooltip saat difokus keyboard (fixed agar tidak terpotong area gulir; hover memakai atribut title). */
+@media (width >= 64rem) {
+    [data-layout='ringkas'] #sidebar {
+        width: 4.5rem;
+        padding-inline: 0.5rem;
+    }
+
+    [data-layout='ringkas'] #sidebar > div {
+        justify-content: center;
+        padding-left: 0;
+    }
+
+    [data-layout='ringkas'] #sidebar > div img {
+        max-width: 100%;
+    }
+
+    [data-layout='ringkas'] #sidebar nav :is(a, summary) {
+        justify-content: center;
+        gap: 0.125rem;
+        padding-inline: 0;
+    }
+
+    [data-layout='ringkas'] #sidebar nav summary > svg:last-child {
+        width: 0.75rem;
+        height: 0.75rem;
+    }
+
+    [data-layout='ringkas'] #sidebar nav details > div {
+        margin-left: 0;
+        border-radius: var(--ui-radius-control);
+        background: color-mix(in srgb, var(--ui-sidebar-fg) 10%, transparent);
+    }
+
+    [data-layout='ringkas'] #sidebar :is(div > p, nav a > span, nav summary > span) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    [data-layout='ringkas'] #sidebar nav :is(a, summary):focus-visible > span {
+        position: fixed;
+        z-index: 50;
+        left: 4.75rem;
+        width: max-content;
+        max-width: 16rem;
+        height: auto;
+        clip-path: none;
+        border: 1px solid var(--ui-line-strong);
+        border-radius: var(--ui-radius-control);
+        background: var(--ui-surface);
+        color: var(--ui-ink);
+        padding: 0.25rem 0.5rem;
+    }
+}
+
 @layer base {
     body {
         @apply bg-canvas text-ink;

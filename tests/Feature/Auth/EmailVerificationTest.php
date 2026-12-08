@@ -93,7 +93,7 @@ it('mengirim akun dibuat saat admin membuat user', function () {
     $this->actingAs(superAdmin());
 
     Livewire::test(Users::class)->call('create')
-        ->set('form', ['name' => 'Baru', 'email' => 'baru@contoh.test', 'password' => 'awal-rahasia-77', 'role_id' => roleDengan()->id, 'is_active' => true])
+        ->set('form', ['name' => 'Baru', 'email' => 'baru@contoh.test', 'password' => 'Awal-rahasia-77', 'role_id' => roleDengan()->id, 'is_active' => true])
         ->call('save')->assertHasNoErrors();
 
     Notification::assertSentTo(User::firstWhere('email', 'baru@contoh.test'), AccountCreated::class);

@@ -54,6 +54,14 @@ function keamanan(array $nilai = []): void
     Setting::put('security', ['captcha' => false, 'max_attempts' => 5, 'lock_minutes' => 15, ...$nilai]);
 }
 
+/** Cookie "ingat saya" yang masih sah; login tidak lagi menerbitkannya, jadi dirakit seperti buatan guard. */
+function cookieIngatSaya(User $user): array
+{
+    $guard = auth()->guard('web');
+
+    return [$guard->getRecallerName(), "$user->id|$user->remember_token|".$guard->hashPasswordForCookie($user->password)];
+}
+
 /** Pasang captcha yang jawabannya diketahui, seperti yang dibuat route gambar. */
 function captchaBerjawaban(string $jawaban = 'abcde'): void
 {

@@ -32,6 +32,17 @@ class Permissions extends Component
         $this->fillMatrix($role);
     }
 
+    /** Hanya mengisi matriks; database baru berubah lewat save(). */
+    public function toggleAll(bool $granted): void
+    {
+        $this->allow('update');
+        abort_unless($this->editable(Role::findOrFail($this->roleId)), 403);
+
+        foreach ($this->changeable() as [$menu, $action]) {
+            $this->matrix[$menu][$action] = $granted;
+        }
+    }
+
     public function save(): void
     {
         $this->allow('update');
@@ -90,7 +101,24 @@ class Permissions extends Component
             'role' => $role,
             'menus' => $this->menus(),
             'canSave' => $this->editable($role) && auth()->user()->hasAccess(self::MENU, 'update'),
+            'changeable' => $this->changeable(),
         ]);
+    }
+
+    /** @return list<array{int, string}> sel [menu_id, aksi] yang boleh diubah user ini */
+    private function changeable(): array
+    {
+        $cells = [];
+
+        foreach ($this->menus() as $menu) {
+            foreach (Access::ACTIONS as $action) {
+                if (auth()->user()->hasAccess($menu->key, $action)) {
+                    $cells[] = [$menu->id, $action];
+                }
+            }
+        }
+
+        return $cells;
     }
 
     private function editable(Role $role): bool

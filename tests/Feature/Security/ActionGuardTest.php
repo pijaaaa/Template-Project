@@ -4,6 +4,7 @@ use App\Livewire\Concerns\SuperAdminOnly;
 use App\Livewire\Logs;
 use App\Livewire\Profile;
 use App\Livewire\Roles\Permissions;
+use App\Livewire\Sessions;
 use App\Livewire\Settings;
 use App\Livewire\Showcase;
 use App\Livewire\TwoFactor;
@@ -23,6 +24,7 @@ const KOMPONEN_MILIK_SENDIRI = [Profile::class, TwoFactor::class, Showcase::clas
 /** Aksi yang cukup dengan hak lihat, beserta alasannya. */
 const HANYA_MEMBACA = [
     Logs\Index::class => ['show'], // membuka rincian log
+    Sessions\Index::class => ['detail'], // membuka rincian user; tanpa hak lihat diuji di SessionPageTest
 ];
 
 const HALAMAN_SUPER_ADMIN = [Settings\Backups::class, Settings\Environment::class, Settings\GoLive::class, Settings\Maintenance::class];

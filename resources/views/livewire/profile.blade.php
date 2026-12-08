@@ -29,7 +29,7 @@
         <x-ui.card title="Password">
             <form wire:submit="savePassword" class="space-y-4">
                 <x-ui.input wire:model="current_password" type="password" label="Password saat ini" autocomplete="current-password" required />
-                <x-ui.input wire:model="password" type="password" label="Password baru" hint="Minimal 8 karakter." autocomplete="new-password" required />
+                <x-ui.input wire:model="password" type="password" label="Password baru" hint="Minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol." autocomplete="new-password" required meter />
                 <x-ui.input wire:model="password_confirmation" type="password" label="Ulangi password baru" autocomplete="new-password" required />
                 <x-ui.button type="submit">Ganti password</x-ui.button>
             </form>

@@ -1,10 +1,6 @@
 @php
-    $menu = auth()->check() ? \App\Support\Navigation::for(auth()->user()) : [];
-
-    // Halaman contoh bukan bagian dari tabel menu: hanya ada saat pengembangan.
-    if (app()->environment('local', 'testing') && Route::has('komponen')) {
-        $menu[] = ['label' => 'Komponen', 'icon' => 'blocks', 'url' => route('komponen'), 'active' => request()->routeIs('komponen'), 'children' => []];
-    }
+    $menu ??= \App\Support\Navigation::current();
+    $layout ??= 'sidebar';
 @endphp
 
 {{-- Satu elemen untuk dua tampilan: sidebar tetap mulai lg, drawer di bawahnya (state `open` dari layout).
@@ -15,7 +11,7 @@
     :role="open ? 'dialog' : null"
     :aria-modal="open ? 'true' : null"
     aria-label="Menu"
-    class="fixed inset-y-0 left-0 z-40 flex w-64 max-w-[85vw] flex-col gap-4 overflow-y-auto bg-sidebar p-3 text-sidebar-fg max-lg:invisible max-lg:-translate-x-full max-lg:shadow-xl"
+    class="fixed inset-y-0 left-0 z-40 flex w-64 max-w-[85vw] flex-col gap-4 overflow-y-auto bg-sidebar p-3 text-sidebar-fg max-lg:invisible max-lg:-translate-x-full max-lg:shadow-xl{{ ['navbar' => ' lg:hidden', 'mengambang' => ' lg:inset-y-3 lg:left-3 lg:rounded-card lg:border lg:border-sidebar-fg/20 lg:shadow-lg'][$layout] ?? '' }}"
     :class="{ 'max-lg:invisible max-lg:-translate-x-full max-lg:transition-[translate,visibility]': ! open, 'max-lg:transition-[translate]': open }"
 >
     <div class="flex items-center gap-2 pl-3">
@@ -27,16 +23,6 @@
     </div>
 
     <nav aria-label="Menu utama" class="space-y-1">
-        @foreach ($menu as $item)
-            @if ($item['children'] === [])
-                <x-ui.nav-item :href="$item['url']" :icon="$item['icon']" :active="$item['active']">{{ $item['label'] }}</x-ui.nav-item>
-            @else
-                <x-ui.nav-group :label="$item['label']" :icon="$item['icon']" :open="$item['active']">
-                    @foreach ($item['children'] as $child)
-                        <x-ui.nav-item :href="$child['url']" :icon="$child['icon']" :active="$child['active']">{{ $child['label'] }}</x-ui.nav-item>
-                    @endforeach
-                </x-ui.nav-group>
-            @endif
-        @endforeach
+        @include('partials.menu', ['dropdown' => false])
     </nav>
 </aside>

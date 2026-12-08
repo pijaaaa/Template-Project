@@ -33,9 +33,9 @@ it('menolak ganti password yang tidak sah', function (string $current, string $n
 
     expect(Hash::check('password', $user->fresh()->password))->toBeTrue();
 })->with([
-    'password lama salah' => ['salah', 'password-baru-123', 'password-baru-123', 'current_password'],
+    'password lama salah' => ['salah', 'Password-baru-123', 'Password-baru-123', 'current_password'],
     'terlalu pendek' => ['password', 'pendek', 'pendek', 'password'],
-    'konfirmasi beda' => ['password', 'password-baru-123', 'password-lain-123', 'password'],
+    'konfirmasi beda' => ['password', 'Password-baru-123', 'Password-lain-123', 'password'],
 ]);
 
 it('mengganti password, mengosongkan field, dan sesi tetap login', function () {
@@ -43,11 +43,11 @@ it('mengganti password, mengosongkan field, dan sesi tetap login', function () {
     $snapshot = snapshotLivewire('/profil');
 
     $balasan = kirimLivewire($snapshot, [['savePassword', []]], [
-        'current_password' => 'password', 'password' => 'password-baru-123', 'password_confirmation' => 'password-baru-123',
+        'current_password' => 'password', 'password' => 'Password-baru-123', 'password_confirmation' => 'Password-baru-123',
     ])->assertOk();
 
-    expect(Hash::check('password-baru-123', $user->fresh()->password))->toBeTrue()
-        ->and($balasan->json('components.0.snapshot'))->not->toContain('password-baru-123');
+    expect(Hash::check('Password-baru-123', $user->fresh()->password))->toBeTrue()
+        ->and($balasan->json('components.0.snapshot'))->not->toContain('Password-baru-123');
     $this->get('/profil')->assertOk();
 });
 

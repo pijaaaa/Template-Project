@@ -9,6 +9,22 @@ const escapeHtml = (value) => {
 // Selama <dialog> modal terbuka, isi body di luarnya inert: popup harus berada di dalam dialog teratas.
 const target = () => [...document.querySelectorAll('dialog:modal')].pop() ?? document.body;
 
+// Indikator <x-ui.input meter>. Hanya petunjuk: server tetap penentu (Password::defaults), regex disamakan dengannya.
+// Password hanya diperiksa di sini, tidak disimpan atau dikirim.
+window.passwordStrength = (value, common) => {
+    const missing = [
+        [[...value].length >= 8, 'minimal 8 karakter'],
+        [/\p{Lu}/u.test(value), 'huruf besar'],
+        [/\p{Ll}/u.test(value), 'huruf kecil'],
+        [/\p{N}/u.test(value), 'angka'],
+        [/[\p{Z}\p{S}\p{P}]/u.test(value), 'simbol'],
+        [! common.includes(value.toLowerCase().replace(/[^\p{L}]/gu, '')), 'bukan password umum'],
+    ].filter(([met]) => ! met).map(([, label]) => label);
+    const level = missing.length === 0 ? 'Kuat' : missing.length === 1 && missing[0] !== 'bukan password umum' ? 'Kurang' : 'Lemah';
+
+    return { level, missing };
+};
+
 // Disimpan agar popup bisa ditutup secara sinkron saat berpindah halaman.
 let Swal;
 const load = async () => (Swal = await window.libs.swal());
@@ -105,14 +121,18 @@ document.addEventListener('livewire:init', () => {
         if (el.classList.contains('swal2-container')) skip();
     });
 
-    // 403 dari aksi (misalnya konfirmasi password yang sudah lewat 15 menit) jadi pesan, bukan halaman putih.
+    // 403 (misalnya konfirmasi password yang sudah lewat 15 menit) dan 419 (sesi berakhir) jadi pesan.
     // Halaman dimuat ulang agar form konfirmasi tampil lagi; isian yang belum disimpan ikut hilang.
     window.Livewire.hook('request', ({ fail }) => {
         fail(({ status, preventDefault }) => {
-            if (status !== 403) return;
+            const message = {
+                403: 'Akses ditolak atau konfirmasi password sudah berakhir. Halaman dimuat ulang.',
+                419: 'Sesi berakhir, mungkin akun ini login di perangkat lain. Halaman dimuat ulang.',
+            }[status];
+            if (! message) return;
 
             preventDefault();
-            window.ui.toast('Akses ditolak atau konfirmasi password sudah berakhir. Halaman dimuat ulang.', 'error');
+            window.ui.toast(message, 'error');
             setTimeout(() => window.location.reload(), 2500);
         });
     });

@@ -46,14 +46,14 @@ it('menambah user dengan password ter-hash', function () {
     Livewire::test(Index::class)
         ->call('create')->assertDispatched('open-modal', name: 'user-form')
         ->set('form.name', 'Budi')->set('form.email', 'budi@contoh.test')
-        ->set('form.password', 'rahasia-123')->set('form.role_id', $role->id)
+        ->set('form.password', 'Kuda-laut-123')->set('form.role_id', $role->id)
         ->call('save')
         ->assertHasNoErrors()->assertDispatched('close-modal', name: 'user-form')->assertDispatched('toast')
         ->assertSet('form.password', '');
 
     $budi = User::firstWhere('email', 'budi@contoh.test');
     expect($budi->role_id)->toBe($role->id)->and($budi->is_active)->toBeTrue()
-        ->and(Hash::check('rahasia-123', $budi->password))->toBeTrue();
+        ->and(Hash::check('Kuda-laut-123', $budi->password))->toBeTrue();
 });
 
 it('memvalidasi form dengan nama berbahasa Indonesia', function () {
@@ -64,7 +64,7 @@ it('memvalidasi form dengan nama berbahasa Indonesia', function () {
         ->assertSee('Kolom nama wajib diisi.')
         ->assertDontSee('form.name wajib')
         ->set('form.email', 'ada@contoh.test')->set('form.password', 'pendek')
-        ->call('save')->assertHasErrors(['form.email' => 'unique', 'form.password' => 'min']);
+        ->call('save')->assertHasErrors(['form.email' => 'unique', 'form.password']);
 });
 
 it('tidak mengubah password jika dikosongkan', function () {
@@ -153,7 +153,7 @@ it('tidak bisa memberi role yang lebih tinggi', function () {
         ->set('form.role_id', $tinggi->id)->call('save')->assertForbidden();
 
     Livewire::test(Index::class)->call('create')
-        ->set('form.name', 'X')->set('form.email', 'x@contoh.test')->set('form.password', 'rahasia-123')
+        ->set('form.name', 'X')->set('form.email', 'x@contoh.test')->set('form.password', 'Kuda-laut-123')
         ->set('form.role_id', superAdmin()->role_id)->call('save')->assertForbidden();
 
     expect($target->fresh()->role_id)->toBe($asal)->and(User::where('email', 'x@contoh.test')->exists())->toBeFalse();
@@ -188,9 +188,9 @@ it('tetap login setelah mengganti password sendiri dari daftar user', function (
     $snapshot = snapshotLivewire('/users');
 
     $snapshot = kirimLivewire($snapshot, [['edit', [$saya->id]]])->assertOk()->json('components.0.snapshot');
-    kirimLivewire($snapshot, [['save', []]], ['form.password' => 'password-baru-123', 'currentPassword' => 'password'])->assertOk();
+    kirimLivewire($snapshot, [['save', []]], ['form.password' => 'Password-baru-123', 'currentPassword' => 'password'])->assertOk();
 
-    expect(Hash::check('password-baru-123', $saya->fresh()->password))->toBeTrue();
+    expect(Hash::check('Password-baru-123', $saya->fresh()->password))->toBeTrue();
     $this->get('/users')->assertOk();
 });
 

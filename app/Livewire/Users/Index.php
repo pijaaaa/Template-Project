@@ -13,6 +13,7 @@ use App\Services\Access;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Laravel\Fortify\Actions\DisableTwoFactorAuthentication;
 use Livewire\Attributes\Locked;
@@ -82,7 +83,7 @@ class Index extends Component
         $data = $this->validate([
             'form.name' => ['required', 'string', 'max:255'],
             'form.email' => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->editingId)],
-            'form.password' => [$user->exists ? 'nullable' : 'required', 'string', 'min:8'],
+            'form.password' => [$user->exists ? 'nullable' : 'required', 'string', Password::default()],
             'form.role_id' => ['required', 'integer', 'exists:roles,id'],
             'form.is_active' => ['required', 'boolean'],
         ])['form'];

@@ -5,9 +5,24 @@ namespace App\Support;
 use App\Models\Setting;
 use App\Models\StoredFile;
 
-/** Nama sistem dan logo yang diatur dari halaman Tampilan. */
+/** Nama sistem, logo, dan template yang diatur dari halaman Tampilan. */
 class Brand
 {
+    public const LAYOUTS = [
+        'sidebar' => 'Sidebar (bawaan)',
+        'navbar' => 'Navbar (menu di atas)',
+        'ringkas' => 'Ringkas (sidebar ikon saja)',
+        'mengambang' => 'Mengambang (sidebar berupa kartu)',
+    ];
+
+    // Dari cache Setting saja: dipanggil di setiap halaman. Nilai tak dikenal jatuh ke sidebar.
+    public static function layout(): string
+    {
+        $layout = rescue(fn () => Setting::get('layout'), report: false);
+
+        return is_string($layout) && isset(self::LAYOUTS[$layout]) ? $layout : 'sidebar';
+    }
+
     /** Timpa app.name (judul, sidebar, email). Dipanggil saat boot, jadi harus aman tanpa database. */
     public static function apply(): void
     {

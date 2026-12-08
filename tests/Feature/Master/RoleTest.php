@@ -164,6 +164,56 @@ it('menyimpan matriks, mengosongkan aksi lain tanpa hak lihat, dan langsung berl
         ->and($target->hasAccess('laporan', 'update'))->toBeFalse();
 });
 
+it('memberi dan mencabut semua hak sebagai Super Admin, baru tersimpan setelah Simpan', function () {
+    $this->actingAs(superAdmin());
+    $role = roleDengan();
+
+    $komponen = Livewire::test(Permissions::class, ['role' => $role])
+        ->assertSee('Beri semua hak')->assertSee('Hanya hak yang Anda miliki. Tekan Simpan hak akses.')
+        ->assertSeeHtml('aria-describedby="beri-semua-bantuan"')->call('toggleAll', true)
+        ->assertSet(sel('laporan', 'delete'), true)->assertSet(sel('roles', 'view'), true);
+
+    expect($role->permissions()->count())->toBe(0);
+
+    $komponen->call('save')->assertDispatched('toast', message: 'Hak akses disimpan.');
+    expect($role->permissions()->whereRelation('menu', 'key', 'laporan')->sole()->can_delete)->toBeTrue();
+
+    $komponen->call('toggleAll', false)->assertSet(sel('laporan', 'view'), false)->call('save');
+    expect($role->permissions()->where('can_view', true)->count())->toBe(0);
+});
+
+it('hanya memberi semua hak yang dimiliki penyimpan', function () {
+    pengaturRole(['laporan' => ['view', 'update']]);
+    $role = roleDengan();
+
+    // Sel di luar hak penyimpan dipertahankan apa adanya.
+    $komponen = Livewire::test(Permissions::class, ['role' => $role])->call('toggleAll', true)
+        ->assertSet(sel('laporan', 'view'), true)->assertSet(sel('laporan', 'update'), true)
+        ->assertSet(sel('laporan', 'create'), false)->assertSet(sel('laporan', 'delete'), false)
+        ->call('save')->assertDispatched('toast', message: 'Hak akses disimpan.');
+
+    expect($role->permissions()->whereRelation('menu', 'key', 'laporan')->sole()->only('can_view', 'can_create', 'can_update', 'can_delete'))
+        ->toBe(['can_view' => true, 'can_create' => false, 'can_update' => true, 'can_delete' => false]);
+
+    $komponen->set(sel('laporan', 'delete'), true)->call('toggleAll', false)
+        ->assertSet(sel('laporan', 'view'), false)->assertSet(sel('laporan', 'delete'), true);
+});
+
+it('menolak beri semua hak bila tidak bisa menyimpan', function (Closure $siapkan) {
+    [$aktor, $role] = $siapkan();
+    $this->actingAs($aktor);
+
+    Livewire::test(Permissions::class, ['role' => $role])
+        ->assertDontSee('Beri semua hak')->call('toggleAll', true)->assertForbidden();
+})->with([
+    'tanpa hak ubah' => [fn () => [userDengan(['roles' => ['view']]), roleDengan()]],
+    'role Super Admin' => [function () {
+        $admin = superAdmin();
+
+        return [$admin, $admin->role];
+    }],
+]);
+
 // Override tanpa hak lihat tidak berlaku, tetapi hidup lagi begitu role diberi hak lihat.
 it('tidak menghidupkan hak khusus tidur lewat matriks role', function () {
     pengaturRole(['laporan' => ['view']]);

@@ -24,7 +24,7 @@ class Menu extends Model
     {
         static::updating(function (Menu $menu) {
             // key dipakai kode sebagai nama hak akses.
-            if ($menu->isDirty('key') || ($menu->getOriginal('is_system') && $menu->isDirty(['route', 'parent_id', 'is_system']))) {
+            if ($menu->isDirty('key') || ($menu->getOriginal('is_system') && $menu->isDirty(['route', 'is_system']))) {
                 throw ValidationException::withMessages(['menu' => 'Bagian menu ini tidak bisa diubah.']);
             }
         });

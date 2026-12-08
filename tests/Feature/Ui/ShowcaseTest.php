@@ -90,7 +90,7 @@ it('halaman komponen memakai setiap komponen x-ui', function () {
     // theme-switcher sengaja hanya ada di layout: dua pengalih tidak saling sinkron.
     $source = File::get(resource_path('views/livewire/showcase.blade.php'))
         .File::get(resource_path('views/layouts/app.blade.php'))
-        .File::get(resource_path('views/partials/sidebar.blade.php'));
+        .File::get(resource_path('views/partials/menu.blade.php'));
 
     $missing = collect(File::files(resource_path('views/components/ui')))
         ->map(fn ($file) => str_replace('.blade.php', '', $file->getFilename()))

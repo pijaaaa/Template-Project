@@ -23,7 +23,7 @@ function minta(string $email)
     return test()->from('/forgot-password')->post('/forgot-password', ['email' => $email]);
 }
 
-function kirimReset(string $token, string $email, string $password = 'password-baru-123', ?string $ulang = null)
+function kirimReset(string $token, string $email, string $password = 'Password-baru-123', ?string $ulang = null)
 {
     return test()->from("/reset-password/$token")->post('/reset-password', [
         'token' => $token, 'email' => $email, 'password' => $password, 'password_confirmation' => $ulang ?? $password,
@@ -85,14 +85,14 @@ it('mengganti password sekali, membuka kunci, mengakhiri sesi, dan mencatatnya',
 
     kirimReset($token, $user->email)->assertRedirect(route('login'))->assertSessionHasNoErrors();
 
-    expect(Hash::check('password-baru-123', $user->fresh()->password))->toBeTrue()
+    expect(Hash::check('Password-baru-123', $user->fresh()->password))->toBeTrue()
         ->and(DB::table('sessions')->where('user_id', $user->id)->count())->toBe(0)
         ->and(app(LoginLock::class)->hit($user->email, '10.0.0.9'))->toBe(0)
         ->and(ActivityLog::where('action', 'password_reset')->sole()->user_id)->toBe($user->id)
-        ->and(ActivityLog::get()->toJson())->not->toContain($token, 'password-baru-123');
+        ->and(ActivityLog::get()->toJson())->not->toContain($token, 'Password-baru-123');
 
-    kirimReset($token, $user->email, 'password-lain-456')->assertSessionHasErrors('email');
-    expect(Hash::check('password-baru-123', $user->fresh()->password))->toBeTrue();
+    kirimReset($token, $user->email, 'Password-lain-456')->assertSessionHasErrors('email');
+    expect(Hash::check('Password-baru-123', $user->fresh()->password))->toBeTrue();
 });
 
 it('memberi pesan sama untuk token salah, kedaluwarsa, atau email asing', function () {
@@ -120,7 +120,7 @@ it('mewajibkan password minimal 8 dan terkonfirmasi', function (string $password
     $user = userDengan();
 
     kirimReset(Password::createToken($user), $user->email, $password, $ulang)->assertSessionHasErrors('password');
-})->with([['pendek', 'pendek'], ['password-baru-123', 'password-beda-123']]);
+})->with([['pendek', 'pendek'], ['Password-baru-123', 'Password-beda-123']]);
 
 it('membatasi permintaan per IP', function () {
     foreach (range(1, 5) as $ke) {

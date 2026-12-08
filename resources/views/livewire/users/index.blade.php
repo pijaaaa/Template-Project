@@ -84,8 +84,8 @@
         <form id="user-form" wire:submit="save" class="space-y-4">
             <x-ui.input wire:model="form.name" label="Nama" autocomplete="off" required />
             <x-ui.input wire:model="form.email" type="email" label="Email" autocomplete="off" required />
-            <x-ui.input wire:model="form.password" type="password" label="Password" autocomplete="new-password"
-                :hint="$editingId ? 'Kosongkan jika tidak diganti.' : 'Minimal 8 karakter.'" />
+            <x-ui.input wire:model="form.password" type="password" label="Password" autocomplete="new-password" meter
+                :hint="$editingId ? 'Kosongkan jika tidak diganti.' : 'Minimal 8 karakter dengan huruf besar, huruf kecil, angka, dan simbol.'" />
             @if ($editingId === auth()->id())
                 <x-ui.input wire:model="currentPassword" type="password" label="Password saat ini" hint="Diperlukan untuk mengubah email atau password akun sendiri." autocomplete="current-password" />
             @endif

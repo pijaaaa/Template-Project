@@ -83,11 +83,7 @@ it('menolak aksi Livewire dari halaman yang dibuka sebelum maintenance', functio
 
 it('juga menutup sesi yang dipulihkan cookie ingat-saya', function () {
     $user = userDengan();
-    $respons = cobaMasuk($user->email, tambahan: ['remember' => '1']);
-    $nama = auth()->guard()->getRecallerName();
-    $cookie = $respons->getCookie($nama)->getValue();
-    $this->flushSession();
-    auth()->forgetGuards();
+    [$nama, $cookie] = cookieIngatSaya($user);
     maintenance();
 
     $this->withCookie($nama, $cookie)->get('/')->assertStatus(503);
@@ -164,7 +160,7 @@ it('membiarkan Super Admin mereset password', function () {
     $this->post('/forgot-password', ['email' => $admin->email])->assertSessionHasNoErrors();
     $this->post('/reset-password', [
         'token' => Password::createToken($admin), 'email' => $admin->email,
-        'password' => 'baru-sekali-123', 'password_confirmation' => 'baru-sekali-123',
+        'password' => 'Baru-sekali-123', 'password_confirmation' => 'Baru-sekali-123',
     ])->assertRedirect(route('login'));
 });
 

@@ -246,7 +246,7 @@ it('menolak user nonaktif di langkah 2FA walau log tidak bisa ditulis', function
 
 it('membatasi tebakan password saat ini di profil', function () {
     $this->actingAs($user = userDengan());
-    $halaman = Livewire::test(Profile::class)->set('password', 'password-baru-1')->set('password_confirmation', 'password-baru-1');
+    $halaman = Livewire::test(Profile::class)->set('password', 'Password-baru-1')->set('password_confirmation', 'Password-baru-1');
 
     foreach (range(1, 5) as $ke) {
         $halaman->set('current_password', 'salah-sekali')->call('savePassword')->assertHasErrors('current_password');
@@ -277,7 +277,7 @@ it('membatasi tebakan password pada pengaturan 2FA', function () {
 
 it('tidak menghitung salah ketik password baru sebagai tebakan', function () {
     $this->actingAs(userDengan());
-    $halaman = Livewire::test(Profile::class)->set('password', 'password-baru-1')->set('password_confirmation', 'beda-sekali-1');
+    $halaman = Livewire::test(Profile::class)->set('password', 'Password-baru-1')->set('password_confirmation', 'Beda-sekali-1');
 
     foreach (range(1, 7) as $ke) {
         $halaman->set('current_password', 'password')->call('savePassword')->assertHasErrors('password')->assertHasNoErrors('current_password');
@@ -296,7 +296,7 @@ it('meminta password saat ini untuk mengubah email atau password sendiri di hala
 
     $halaman->set('currentPassword', 'password')->call('save')->assertHasNoErrors()->assertSet('currentPassword', '');
     expect($admin->fresh()->only('email', 'password'))->not->toBe($lama);
-})->with([['form.password', 'password-baru-1'], ['form.email', 'baru@contoh.test']]);
+})->with([['form.password', 'Password-baru-1'], ['form.email', 'baru@contoh.test']]);
 
 it('tidak meminta password untuk mengubah nama sendiri atau data user lain', function () {
     menu('users');
@@ -305,7 +305,7 @@ it('tidak meminta password untuk mengubah nama sendiri atau data user lain', fun
 
     Livewire::test(Users::class)->call('edit', $admin->id)->set('form.name', 'Nama Baru')->call('save')->assertHasNoErrors();
     Livewire::test(Users::class)->call('edit', $lain->id)->assertDontSee('Password saat ini')
-        ->set('form.password', 'password-baru-1')->call('save')->assertHasNoErrors();
+        ->set('form.password', 'Password-baru-1')->call('save')->assertHasNoErrors();
 });
 
 it('meminta rahasia diisi ulang bila server tujuan berubah', function (string $aksi, string $key, string $nilai, string $rahasia) {

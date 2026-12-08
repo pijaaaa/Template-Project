@@ -34,6 +34,8 @@ class Appearance extends Component
 
     public $favicon = null;
 
+    public string $layout = '';
+
     /** @var array<string, string> */
     public array $theme = [];
 
@@ -41,6 +43,7 @@ class Appearance extends Component
     {
         $this->name = (string) config('app.name');
         $this->theme = Palette::saved() ?? Palette::default();
+        $this->layout = Brand::layout();
     }
 
     // Tanpa ini pemegang hak lihat bisa meminta URL unggah dan menaruh file polos di server.
@@ -93,6 +96,15 @@ class Appearance extends Component
         $this->reload('Ikon tab dihapus.');
     }
 
+    public function saveLayout(): void
+    {
+        $this->allow('update');
+        $this->validate(['layout' => ['required', Rule::in(array_keys(Brand::LAYOUTS))]]);
+
+        Setting::put('layout', $this->layout);
+        $this->reload('Template disimpan.');
+    }
+
     public function applyPreset(string $preset): void
     {
         $this->allow('update');
@@ -128,7 +140,7 @@ class Appearance extends Component
 
     public function validationAttributes(): array
     {
-        $attributes = ['name' => 'nama sistem', 'logo' => 'logo', 'favicon' => 'ikon', 'theme.radius' => 'bentuk sudut'];
+        $attributes = ['name' => 'nama sistem', 'logo' => 'logo', 'favicon' => 'ikon', 'layout' => 'template', 'theme.radius' => 'bentuk sudut'];
 
         foreach (Palette::LABELS as $key => $label) {
             $attributes["theme.$key"] = 'warna '.strtolower($label);

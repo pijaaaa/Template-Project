@@ -58,6 +58,17 @@
             </form>
         </x-ui.card>
 
+        <x-ui.card title="Template">
+            <form wire:submit="saveLayout" class="space-y-4">
+                <x-ui.select wire:model="layout" label="Tata letak menu" :options="\App\Support\Brand::LAYOUTS" :disabled="! $canUpdate" />
+                <p class="text-sm text-muted">Berlaku untuk semua pengguna. Di layar sempit semua template memakai menu geser yang sama.</p>
+
+                @if ($canUpdate)
+                    <x-ui.button type="submit">Simpan template</x-ui.button>
+                @endif
+            </form>
+        </x-ui.card>
+
         <x-ui.card title="Warna">
             <form wire:submit="saveTheme" class="space-y-5">
                 @if ($canUpdate)

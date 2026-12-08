@@ -29,7 +29,7 @@ function admin(): User
 
 function buatUser(array $ubah = [])
 {
-    $form = ['name' => 'Baru', 'email' => 'baru@contoh.test', 'password' => 'awal-rahasia-77', 'role_id' => roleDengan()->id, 'is_active' => true, ...$ubah];
+    $form = ['name' => 'Baru', 'email' => 'baru@contoh.test', 'password' => 'Awal-rahasia-77', 'role_id' => roleDengan()->id, 'is_active' => true, ...$ubah];
 
     return Livewire::test(Users::class)->call('create')->set('form', $form)->call('save')->assertHasNoErrors();
 }
@@ -51,7 +51,7 @@ it('mengirim email akun baru sekali, tanpa password', function () {
     Notification::assertSentToTimes($baru, AccountCreated::class, 1);
     Notification::assertNotSentTo($baru, PasswordChanged::class);
     $isi = (string) (new AccountCreated)->toMail($baru)->render();
-    expect($isi)->toContain(route('login'), 'baru@contoh.test')->not->toContain('awal-rahasia-77');
+    expect($isi)->toContain(route('login'), 'baru@contoh.test')->not->toContain('Awal-rahasia-77');
 });
 
 it('tidak mengirim email akun baru untuk user nonaktif atau hasil seeder', function () {
@@ -70,11 +70,11 @@ it('memberi tahu pemilik saat password diganti dari profil', function () {
     $this->actingAs($user);
 
     Livewire::test(Profile::class)->set('current_password', 'password')
-        ->set('password', 'baru-sekali-123')->set('password_confirmation', 'baru-sekali-123')
+        ->set('password', 'Baru-sekali-123')->set('password_confirmation', 'Baru-sekali-123')
         ->call('savePassword')->assertHasNoErrors();
 
     Notification::assertSentToTimes($user, PasswordChanged::class, 1);
-    expect((string) (new PasswordChanged)->toMail($user)->render())->not->toContain('baru-sekali-123');
+    expect((string) (new PasswordChanged)->toMail($user)->render())->not->toContain('Baru-sekali-123');
 });
 
 it('memberi tahu pemilik saat password direset lewat email', function () {
@@ -83,7 +83,7 @@ it('memberi tahu pemilik saat password direset lewat email', function () {
 
     $this->post('/reset-password', [
         'token' => Password::createToken($user), 'email' => $user->email,
-        'password' => 'baru-sekali-123', 'password_confirmation' => 'baru-sekali-123',
+        'password' => 'Baru-sekali-123', 'password_confirmation' => 'Baru-sekali-123',
     ])->assertSessionHasNoErrors();
 
     Notification::assertSentToTimes($user, PasswordChanged::class, 1);
@@ -98,7 +98,7 @@ it('memberi tahu hanya saat admin benar-benar mengisi password', function () {
     $halaman->call('edit', $user->id)->set('form.name', 'Ganti Nama')->call('save')->assertHasNoErrors();
     Notification::assertNothingSent();
 
-    $halaman->call('edit', $user->id)->set('form.password', 'dari-admin-123')->call('save')->assertHasNoErrors();
+    $halaman->call('edit', $user->id)->set('form.password', 'Dari-admin-123')->call('save')->assertHasNoErrors();
     Notification::assertSentToTimes($user, PasswordChanged::class, 1);
     Notification::assertNotSentTo($user, AccountCreated::class);
 });
@@ -167,7 +167,7 @@ it('tidak mengirim apa pun bila modulnya dimatikan', function () {
     admin();
     buatUser();
     $user = User::firstWhere('email', 'baru@contoh.test');
-    Livewire::test(Users::class)->call('edit', $user->id)->set('form.password', 'dari-admin-123')->call('save');
+    Livewire::test(Users::class)->call('edit', $user->id)->set('form.password', 'Dari-admin-123')->call('save');
     auth()->logout();
     foreach (range(1, 3) as $ke) {
         tebak($user);
@@ -194,8 +194,8 @@ it('tidak menggagalkan aksi saat email gagal dikirim', function () {
     expect($user)->not->toBeNull();
 
     $this->actingAs($user);
-    Livewire::test(Profile::class)->set('current_password', 'awal-rahasia-77')
-        ->set('password', 'baru-sekali-123')->set('password_confirmation', 'baru-sekali-123')
+    Livewire::test(Profile::class)->set('current_password', 'Awal-rahasia-77')
+        ->set('password', 'Baru-sekali-123')->set('password_confirmation', 'Baru-sekali-123')
         ->call('savePassword')->assertHasNoErrors();
 
     auth()->logout();

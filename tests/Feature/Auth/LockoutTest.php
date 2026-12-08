@@ -187,11 +187,7 @@ it('membuka blokir IP lewat command', function () {
 // Cookie "ingat saya" memicu event Login tanpa percobaan yang dihitung.
 it('tidak mengurangi hitungan gagal lewat cookie ingat-saya', function () {
     $user = userDengan(['dashboard' => ['view']]);
-    $respons = $this->post('/login', ['email' => $user->email, 'password' => 'password', 'remember' => '1']);
-    $nama = auth()->guard()->getRecallerName();
-    $cookie = $respons->getCookie($nama)->getValue();
-    $this->flushSession();
-    auth()->forgetGuards();
+    [$nama, $cookie] = cookieIngatSaya($user);
 
     foreach (range(1, 4) as $ke) {
         coba("asing$ke@contoh.test");

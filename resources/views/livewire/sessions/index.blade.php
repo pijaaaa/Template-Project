@@ -1,6 +1,7 @@
 @php
     $events = \App\Models\LoginHistory::EVENTS;
     $waktu = fn (?string $value) => $value ? \Illuminate\Support\Carbon::parse($value)->format('d-m-Y H:i') : '-';
+    $aktivitas = fn (int $value) => \Illuminate\Support\Carbon::createFromTimestamp($value, config('app.timezone'))->format('d-m-Y H:i');
 @endphp
 
 <div class="space-y-6">
@@ -31,6 +32,7 @@
                     <th scope="col">Browser</th>
                     <th scope="col">Sistem operasi</th>
                     <th scope="col">IP</th>
+                    <th scope="col">Aksi</th>
                 </x-slot:head>
 
                 @foreach ($sessions as $session)
@@ -38,10 +40,11 @@
                     <tr wire:key="sesi-{{ $loop->index }}">
                         <td><span class="font-medium">{{ $session->name }}</span> <span class="block text-muted">{{ $session->email }}</span></td>
                         <td class="whitespace-nowrap">{{ $waktu($session->last_login) }}</td>
-                        <td class="whitespace-nowrap">{{ \Illuminate\Support\Carbon::createFromTimestamp($session->last_activity, config('app.timezone'))->format('d-m-Y H:i') }}</td>
+                        <td class="whitespace-nowrap">{{ $aktivitas($session->last_activity) }}</td>
                         <td>{{ $agent['browser'] }}</td>
                         <td>{{ $agent['os'] }}</td>
                         <td class="whitespace-nowrap">{{ $session->ip_address ?? '-' }}</td>
+                        <td><x-ui.button variant="ghost" size="sm" wire:click="detail({{ $session->user_id }})" aria-label="Detail {{ $session->name }}">Detail</x-ui.button></td>
                     </tr>
                 @endforeach
             </x-ui.table>
@@ -59,6 +62,7 @@
                 <th scope="col">Sesi aktif</th>
                 <th scope="col">Gagal login</th>
                 <th scope="col">Terakhir login</th>
+                <th scope="col">Aksi</th>
             </x-slot:head>
 
             @foreach ($users as $row)
@@ -67,6 +71,7 @@
                     <td>{{ $row->active_sessions }}</td>
                     <td>{{ $row->failed_logins }}</td>
                     <td class="whitespace-nowrap">{{ $waktu($row->last_login) }}</td>
+                    <td><x-ui.button variant="ghost" size="sm" wire:click="detail({{ $row->id }})" aria-label="Detail {{ $row->name }}">Detail</x-ui.button></td>
                 </tr>
             @endforeach
         </x-ui.table>
@@ -111,4 +116,48 @@
             {{ $history->links() }}
         @endif
     </section>
+
+    <x-ui.modal name="user-detail" title="Detail user">
+        @if ($detail)
+            @php($akun = $detail['user'])
+            <div class="space-y-4 text-sm">
+                <dl class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div><dt class="text-muted">Nama</dt><dd class="font-medium">{{ $akun->name }}</dd></div>
+                    <div>
+                        <dt class="text-muted">Email</dt>
+                        <dd class="wrap-anywhere">{{ $akun->email }} <x-ui.badge :variant="$akun->hasVerifiedEmail() ? 'success' : 'neutral'">{{ $akun->hasVerifiedEmail() ? 'Terverifikasi' : 'Belum terverifikasi' }}</x-ui.badge></dd>
+                    </div>
+                    <div><dt class="text-muted">Role</dt><dd>{{ $akun->role->name }}</dd></div>
+                    <div><dt class="text-muted">Status akun</dt><dd>{{ $akun->is_active ? 'Aktif' : 'Nonaktif' }}</dd></div>
+                    <div><dt class="text-muted">2FA</dt><dd>{{ $akun->hasEnabledTwoFactorAuthentication() ? 'Aktif' : 'Tidak aktif' }}</dd></div>
+                    <div><dt class="text-muted">Terakhir login</dt><dd>{{ $waktu($detail['lastLogin']) }}</dd></div>
+                    <div><dt class="text-muted">Gagal login</dt><dd>{{ $detail['failed'] }}</dd></div>
+                </dl>
+
+                <div>
+                    <h3 class="font-semibold">Sesi aktif</h3>
+                    <ul class="divide-y divide-line">
+                        @forelse ($detail['sessions'] as $session)
+                            @php($agent = \App\Support\UserAgent::describe($session->user_agent))
+                            <li class="py-2">{{ $agent['browser'] }}, {{ $agent['os'] }} <span class="block text-muted">IP {{ $session->ip_address ?? '-' }}, aktivitas terakhir {{ $aktivitas($session->last_activity) }}</span></li>
+                        @empty
+                            <li class="py-2 text-muted">Tidak ada sesi aktif</li>
+                        @endforelse
+                    </ul>
+                </div>
+
+                <div>
+                    <h3 class="font-semibold">5 riwayat login terakhir</h3>
+                    <ul class="divide-y divide-line">
+                        @forelse ($detail['history'] as $entry)
+                            @php($agent = \App\Support\UserAgent::describe($entry->user_agent))
+                            <li class="py-2">{{ $entry->created_at->format('d-m-Y H:i:s') }}: {{ $events[$entry->event] ?? $entry->event }} <span class="block text-muted">{{ $agent['browser'] }}, {{ $agent['os'] }}, IP {{ $entry->ip ?? '-' }}</span></li>
+                        @empty
+                            <li class="py-2 text-muted">Belum ada riwayat</li>
+                        @endforelse
+                    </ul>
+                </div>
+            </div>
+        @endif
+    </x-ui.modal>
 </div>
